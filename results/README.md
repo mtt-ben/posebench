@@ -1,0 +1,89 @@
+# Que contient `results/` ?
+
+Aide-mémoire : ce qu'est chaque fichier, comment le lire, comment le refaire.
+Mis à jour le 28 octobre 2026 (fin de l'étape 2b).
+
+| Dossier | Contenu | Versionné sur git ? |
+|---|---|---|
+| `figures/checks/` | Figures de **contrôle** (vérifier que le code et les données sont justes). Pas des résultats du projet. | Non : on les refait avec les commandes ci-dessous |
+| `matches/` (plus tard) | Matches sauvegardés par méthode (étape 4) | Non (trop lourd) |
+| `poses.csv`, `tables/`, `figures/` (plus tard) | Les vrais résultats du benchmark (étapes 5-6) | Oui |
+
+---
+
+## Contrôles C3VD (étape 2b), vidéo `trans_t2_a`
+
+### Pour tout refaire
+
+```bash
+conda activate posebench
+python scripts/01b_undistort_c3vd.py      # images corrigées -> data/processed/c3vd/ (une seule fois)
+python scripts/checks/c3vd_check.py       # images avant/après + lignes épipolaires + chiffres dans le terminal
+python scripts/checks/c3vd_error_plots.py # les 4 graphiques c3vd_errors_*.png (~1 min)
+```
+
+### Vocabulaire
+
+- **Convention de pose** : façon de calculer le déplacement entre deux caméras à partir de leurs
+  poses `T1`, `T2` (lues dans `pose.txt`). La bonne est `inv(T2) @ T1` ; l'autre, `inv(T1) @ T2`, est
+  le piège classique (elle donne le déplacement à l'envers).
+- **Paire (i, i+5)** : image numéro i et image numéro i+5 de la vidéo. On ne prend que i entre 5 et 62
+  car c'est là que la caméra bouge (après l'image 67 elle est à l'arrêt).
+- **Test de Lowe (0,8 / 0,7 / 0,6)** : filtre de SIFT. On garde un match seulement s'il est nettement
+  meilleur que le 2e candidat. Plus le chiffre est **petit**, plus le filtre est **sévère** : moins de
+  matches, mais moins de faux. Le benchmark utilise 0,8 (`configs/default.yaml`).
+- **Échelle log** (axe horizontal des histogrammes) : chaque graduation multiplie par 10
+  (0,1 - 1 - 10 - 100 - 1000 px). Ça permet de voir à la fois les erreurs de 1 px et celles de 500 px.
+
+### Images à regarder à l'œil
+
+| Fichier | Ce qu'on voit | Ce qui doit être vrai |
+|---|---|---|
+| `c3vd_undistort_0010.png`, `_0035.png`, `_0060.png` | À gauche l'image brute (fisheye, coins noirs), à droite l'image corrigée (pinhole 1024 x 1024, 90° de champ) | Plus de coins noirs ; mêmes plis ; bords un peu étirés (normal) |
+| `c3vd_epipolar_0020_0030.png`, `_0045_0055.png` | Cercles de couleur = un point dans l'image 1 et son correspondant SIFT dans l'image 2 ; trait = ligne épipolaire calculée avec la vraie pose | Chaque cercle de droite est sur le trait de même couleur. **Attention** : seuls les matches à < 5 px de leur ligne sont dessinés, donc la figure seule ne prouve rien ; ce sont les chiffres de `c3vd_errors_epipolar.png` qui comptent |
+
+Les lignes épipolaires se croisent toutes au milieu de l'image : la caméra recule dans le côlon (mouvement le long de l'axe de visée).
+
+### Les 4 graphiques d'erreurs
+
+**1. `c3vd_errors_transfer.png` : quelle convention est la bonne ?**
+- *Calcul* : pour chaque match SIFT, on prend le point de l'image 1, on le place en 3D grâce à la carte
+  de profondeur de C3VD, on le déplace avec la vraie pose, on le reprojette dans l'image 2. On mesure la
+  distance (en pixels) entre là où il tombe et le point que SIFT a trouvé.
+- *Lecture* : bleu = bonne convention, orange = mauvaise. Trait pointillé = 3 px.
+- *Résultat* : bleu a une bosse à **2-7 px** (médiane 14,8 px, 18 % < 3 px) ; orange n'a **aucun** point
+  sous 5 px (médiane 91,9 px). => `inv(T2) @ T1` est la bonne convention.
+- La grande barre tout à droite regroupe toutes les erreurs >= 1000 px (faux matches très loin).
+
+**2. `c3vd_errors_lowe.png` : d'où viennent les grosses erreurs en bleu ?**
+- *Lecture* : bonne convention seulement, avec un test de Lowe de plus en plus sévère (gauche -> droite).
+- *Résultat* : deux bosses. Celle de gauche (2-7 px) = bons matches ; celle de droite (> 20 px) = faux
+  matches SIFT. Plus le filtre est sévère, plus la bosse de droite disparaît (médiane 14,8 -> 6,1 -> 4,8 px).
+  => les grosses erreurs viennent de SIFT, pas de la vérité terrain.
+- *Question ouverte* : même les bons matches sont à 2-7 px, pas à < 1 px. Est-ce la précision de la
+  vérité terrain C3VD, de la profondeur, ou de SIFT ? Inconnu. Si c'est la vérité terrain, l'AUC@5° sera
+  un peu bruitée sur C3VD (à dire dans le rapport).
+
+**3. `c3vd_errors_pose.png` : SIFT arrive-t-il à retrouver la pose ?**
+- *Calcul* : SIFT + `estimate.py` (RANSAC + matrice essentielle) sur les images corrigées, comparé à la
+  vraie pose, pour les 20 paires. En haut l'erreur de rotation, en bas l'erreur de direction de translation.
+  Petits chiffres sous les barres = nombre d'inliers RANSAC (matches gardés).
+- *Résultat* : rotation médiane 3,4° ; translation médiane **24,2°**. Beaucoup de paires ratées
+  (30-45°), quelques réussies (< 5°). Seulement 7 à 28 inliers par paire : SIFT trouve très peu de bons
+  matches sur ces images peu texturées.
+- C'est un **avant-goût** du benchmark (SIFT est faible sur l'endoscopie), pas encore un résultat :
+  20 paires seulement, une seule vidéo.
+- Ce test ne permettait **pas** de trancher la convention (24,2° vs 24,1°) : la caméra tourne très peu,
+  donc les deux conventions ne diffèrent que par le signe de la translation, que notre métrique ignore.
+
+**4. `c3vd_errors_epipolar.png` : les matches sont-ils sur leurs lignes épipolaires ?**
+- *Calcul* : pour les 2 paires dessinées, distance de chaque point SIFT de l'image 2 à la ligne
+  épipolaire de son correspondant (calculée avec la vraie pose). Pointillé = 2 px.
+- *Résultat* : paire (20, 30) : médiane 9,4 px, 24 % < 2 px ; paire (45, 55) : 2,5 px, 40 % < 2 px.
+  Peu de matches (34 et 10), donc histogrammes peu remplis ; même message que le graphique 2 : une partie
+  des matches est sur la ligne, le reste = faux matches.
+
+### En une phrase
+
+La correction de distorsion et la convention `inv(T2) @ T1` sont validées ; SIFT est faible sur C3VD ;
+la précision de la vérité terrain C3VD (quelques pixels ?) reste à garder en tête.
