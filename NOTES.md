@@ -56,11 +56,17 @@
     fait pour ne pas dessiner les faux matches : la figure ne prouve donc rien seule, les chiffres oui).
   - SIFT sur C3VD corrigé : seulement 20 à 75 matches par paire, 7 à 28 inliers, erreur de pose
     médiane 24° : SIFT est faible ici (premier indice pour l'hypothèse, à confirmer avec plus de paires).
+- 28 oct 2026 (fin de session 3) : `scripts/checks/c3vd_error_plots.py` -> 4 graphiques de répartition
+  des erreurs (`results/figures/checks/c3vd_errors_*.png`) ; `results/README.md` = aide-mémoire
+  (ce qu'est chaque figure, comment la lire, commandes pour tout refaire).
 
 ## Reste
 - Étape 0 : créer le dépôt GitHub et pousser (reporté volontairement).
-- Étape 2b : l'utilisateur doit regarder les figures (`results/figures/checks/c3vd_undistort_*.png`,
-  `c3vd_epipolar_*.png`) pour valider à l'œil.
+- Étape 2b : l'utilisateur doit regarder les figures (`results/figures/checks/`, mode d'emploi dans
+  `results/README.md`) pour valider à l'œil.
+- `docs/plan_code.md` parle encore de l'écart k = 5/15/30 pour C3VD (tableau des modules, prompt de
+  l'étape 3) et la config garde `c3vd_frame_gaps` : à corriger à l'étape 3 avec le critère de mouvement.
+- Proposition (PDF/docx) : toujours les anciennes infos (convention, calibration, SERV-CT).
 - Avant l'étape 3 : les 3 autres vidéos C3VD (`desc_t4_a`, `trans_t2_c`, `trans_t3_a`) dans
   `data/raw/c3vd/<nom>/` ; ETH3D décompressé dans `data/raw/eth3d/`.
 
@@ -77,6 +83,12 @@
 - 28 oct (étape 2a) : correction C3VD vers une image pinhole **1024 x 1024 px, 90° de champ (±45°),
   K = [[512, 0, 511.5], [0, 512, 511.5], [0, 0, 1]]**. Champ et taille à mettre dans `configs/default.yaml`.
   `cv2.omnidir` abandonné comme plan B (modèle de Mei, pas Scaramuzza) : on écrit le modèle nous-mêmes.
+  Fait en 2b : `c3vd.undistort_fov_deg: 90` dans la config, côté = `image.long_side`.
+- 28 oct (étape 2b) : modèle C3VD recopié du code de rendu officiel (S = [[e, g], [f, 1]]) ; inversion
+  du polynôme par table angle -> ρ (pas 0,05 px). Images corrigées calculées une fois (`01b`).
+- 28 oct (étape 2b) : la convention C3VD se vérifie par **transfert via la profondeur**, pas par
+  SIFT + estimate.py (qui ne voit pas le signe de t quand la rotation est faible).
+- 28 oct : `results/figures/checks/` non versionné (régénérable, voir `results/README.md`).
 - 28 oct (étape 2a) : paires C3VD choisies d'après le **mouvement réel** (distance mm / angle),
   pas d'après un écart k fixe. Critère à fixer à l'étape 3 ; `c3vd_frame_gaps` de la config à remplacer.
 
@@ -93,8 +105,11 @@
   utiles (~60 images utiles dans `trans_t2_a`).
 - Seuil RANSAC 1 px peut-être strict : en synthétique avec 1 px de bruit, 209 / 350 vrais matches
   gardés (pose quand même bonne). À revoir à l'étape 5 (essais sur 50 paires).
-- Non testé : le cas « plusieurs E renvoyées » ; rien encore sur données réelles ;
-  convention C3VD `inv(T2) @ T1` validée seulement mathématiquement (à confirmer à l'étape 2b).
+- Non testé : le cas « plusieurs E renvoyées » ; les 3 autres vidéos C3VD ; tout ETH3D.
+- `scripts/checks/c3vd_check.py` contient une petite fonction SIFT provisoire (`sift_matches`) :
+  la remplacer par `matchers/sift.py` à l'étape 4a pour qu'il n'y ait qu'un seul SIFT.
+- Validateur de couleurs des graphiques non lancé (Node absent) : couleurs prises dans une palette
+  de référence déjà validée.
 - 3 paquets OpenCV coexistent (opencv-python, -headless, -contrib, tous 5.0.0.93, tirés par
   romatch/albumentations). `cv2.omnidir` présent ; s'il disparaît après une réinstallation :
   `pip install --force-reinstall --no-deps opencv-contrib-python`.
