@@ -29,21 +29,38 @@
     **68-193 à l'arrêt** (~0,02 mm/image, images identiques au bruit près). Rotations faibles
     (max 1,3° à k=5, 6° à k=30).
   - Calibration (`cfhq190l_omnidirectional_values.txt`, ordre `width height cx cy a0 a2 a3 a4 e f g`) :
-    modèle de **Scaramuzza** (forme MATLAB). Rayon d'un pixel : (u', v') = inv([[e, f], [g, 1]]) @
+    modèle de **Scaramuzza** (forme MATLAB). Rayon d'un pixel : (u', v') = inv([[e, g], [f, 1]]) @
     (u - cx, v - cy), ρ = |(u', v')|, rayon = (u', v', a0 + a2ρ² + a3ρ³ + a4ρ⁴). Angle croissant avec ρ
     sur toute l'image. Demi-champ : 45° (haut/bas), 62° (gauche/droite). Focale au centre ≈ a0 = 769 px.
   - Dépôt `DurrLab/C3VD` : C++/CUDA de rendu, pas de correction de distorsion ; `render/Render.cu`
     (`pixel2Ray`) confirme le modèle et l'axe +z ; `utils/exampleDataLoader.py` : profondeur =
     valeur / 65535 x 100 mm. Lu via des résumés d'outil web, pas ligne par ligne.
+- 28 oct 2026 (étape 2b) : `datasets/c3vd.py`, `datasets/c3vd_undistort.py`, `tests/test_c3vd.py`
+  (8 tests ; **26 tests passent**), `scripts/01b_undistort_c3vd.py` (194 images corrigées de
+  `trans_t2_a` dans `data/processed/c3vd/`, 255 Mo), `scripts/checks/c3vd_check.py` (figures dans
+  `results/figures/checks/`, non versionnées).
+  - Code de rendu officiel lu en entier (`Intrinsics.h`, `Render.cu`, `RenderingModule.cpp`) :
+    pose.txt = matrice B1 écrite colonne par colonne, utilisée pour lancer les rayons depuis la
+    caméra -> **caméra vers monde confirmé par le code**. Matrice S = glm::mat2(c, d, e, 1) rangée
+    colonne par colonne -> S = [[e, g], [f, 1]] avec nos noms (corrigé dans les notes).
+  - Test de convention SIFT + estimate.py (20 paires i, i+5, i dans 5-62) : erreur de pose médiane
+    24,2° avec inv(T2)@T1 contre 24,1° avec inv(T1)@T2 -> **ne tranche pas** : rotations < 1,3°,
+    donc les deux conventions ne diffèrent que par le signe de t, que la métrique ignore.
+  - Test de transfert par la profondeur (point SIFT -> 3D avec depth.tiff -> pose GT -> image 2) :
+    **inv(T2)@T1 : 14,8 px médian, inv(T1)@T2 : 91,9 px, 0 % < 3 px** -> convention tranchée.
+    Avec un test de Lowe plus strict (0,6) : 4,8 px contre 52,5 px. Distribution bimodale : les bons
+    matches tombent à 1-5 px, le reste = faux matches SIFT. Décaler les poses de ±2 images ne change
+    rien (pas de désynchronisation). Ordre de S (officiel ou transposé) : indiscernable (14,84 vs 14,80 px).
+  - Lignes épipolaires GT (paires 20-30 et 45-55) : distance point-ligne médiane 9,4 px et 2,5 px ;
+    24 % et 40 % des matches SIFT à < 2 px. Le dessin ne montre que des matches à < 5 px (choix
+    fait pour ne pas dessiner les faux matches : la figure ne prouve donc rien seule, les chiffres oui).
+  - SIFT sur C3VD corrigé : seulement 20 à 75 matches par paire, 7 à 28 inliers, erreur de pose
+    médiane 24° : SIFT est faible ici (premier indice pour l'hypothèse, à confirmer avec plus de paires).
 
 ## Reste
 - Étape 0 : créer le dépôt GitHub et pousser (reporté volontairement).
-- **Étape 2b (prochaine)** : `datasets/c3vd.py` (poses lues colonne par colonne, nb poses = nb images),
-  `datasets/c3vd_undistort.py` (`pixel_to_ray` direct ; `ray_to_pixel` par table angle -> ρ ; `cv2.remap`),
-  images corrigées + `K.txt` sauvegardées une fois dans `data/processed/c3vd/<vidéo>/`. Tests :
-  aller-retour pixel -> rayon -> pixel < 0,01 px ; droite 3D reste droite ; lecture d'une pose connue.
-  Puis 3 images avant/après, test de convention avec SIFT sur des paires **prises dans les images 5-67**,
-  lignes épipolaires.
+- Étape 2b : l'utilisateur doit regarder les figures (`results/figures/checks/c3vd_undistort_*.png`,
+  `c3vd_epipolar_*.png`) pour valider à l'œil.
 - Avant l'étape 3 : les 3 autres vidéos C3VD (`desc_t4_a`, `trans_t2_c`, `trans_t3_a`) dans
   `data/raw/c3vd/<nom>/` ; ETH3D décompressé dans `data/raw/eth3d/`.
 
@@ -66,7 +83,12 @@
 ## Problèmes ouverts
 - Disque : le projet est maintenant sur une partition avec ~85 Go libres (28 oct) ; une vidéo C3VD
   décompressée pèse ~4 Go, donc le problème de place semble réglé (à surveiller avec ETH3D).
-- C3VD : sens caméra -> monde et unités mm seulement probables (à confirmer en 2b). Profil de mouvement
+- C3VD : précision de la vérité terrain inconnue : les bons matches SIFT tombent à 1-5 px du point
+  prédit, pas à < 1 px (vient-elle de la pose GT, de la profondeur, de SIFT ?). Si la GT n'est
+  précise qu'à quelques pixels, l'AUC@5° sera bruitée sur C3VD : à signaler dans le rapport.
+- C3VD : mouvement surtout le long de l'axe de visée (épipole au centre de l'image) : la direction de
+  translation y est difficile à estimer pour toutes les méthodes. À garder en tête pour l'analyse.
+- C3VD : unités mm seulement probables (cohérent : profondeur en mm donne un bon transfert). Profil de mouvement
   des 3 autres vidéos inconnu : si elles ont aussi de longues phases immobiles, il y aura peu de paires
   utiles (~60 images utiles dans `trans_t2_a`).
 - Seuil RANSAC 1 px peut-être strict : en synthétique avec 1 px de bruit, 209 / 350 vrais matches

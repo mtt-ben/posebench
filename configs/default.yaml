@@ -22,3 +22,8 @@ pairs:
   c3vd_frame_gaps: [5, 15, 30]
 metrics:
   auc_thresholds: [5, 10, 20]
+c3vd:
+  raw_dir: data/raw/c3vd                 # une vidéo par sous-dossier (avec pose.txt)
+  processed_dir: data/processed/c3vd     # images corrigées + K.txt
+  calibration: data/raw/c3vd/calibration/cfhq190l_omnidirectional_values.txt
+  undistort_fov_deg: 90    # champ de vue de l'image pinhole corrigée (carrée, côté = image.long_side)

@@ -13,3 +13,6 @@ __pycache__/
 .vscode/
 .idea/
 .DS_Store
+
+# Contrôles visuels (régénérables avec scripts/checks/)
+results/figures/checks/
