@@ -365,6 +365,14 @@ critique : bugs possibles, réglages incohérents entre méthodes, code mort.
 
 ### Prompts à réutiliser
 
+**Début de session** (à chaque fois) :
+
+```text
+Début de session. Lis NOTES.md et la section 9 de docs/plan_code.md.
+Dis-moi en 3 lignes : où on en est, ce qui reste ouvert, et quelle étape on attaque maintenant.
+Vérifie que les tests passent (pytest) et que git est propre avant de commencer.
+```
+
 **Fin de session** (à chaque fois) :
 
 ```text
