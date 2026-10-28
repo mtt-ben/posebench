@@ -1,0 +1,25 @@
+# Environnement du projet : conda env create -f environment.yml
+# Versions exactes à figer (conda env export) une fois que tout fonctionne.
+name: posebench
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      # PyTorch depuis PyPI : les roues Linux incluent CUDA 12 (il faut seulement le pilote NVIDIA)
+      - torch
+      - torchvision
+      # version "contrib" : contient cv2.omnidir (plan B pour la calibration C3VD)
+      - opencv-contrib-python
+      - kornia
+      - lightglue @ git+https://github.com/cvg/LightGlue.git
+      - romatch @ git+https://github.com/Parskatt/RoMa.git
+      - numpy
+      - pyyaml
+      - pandas
+      - matplotlib
+      - tqdm
+      - pytest
+      # notre propre paquet, en mode éditable (import posebench)
+      - -e .

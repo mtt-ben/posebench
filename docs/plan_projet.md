@@ -1,0 +1,100 @@
+# Plan du projet : matching de caractéristiques et pose relative (naturel vs endoscopique)
+
+> Document de référence du projet. À mettre à jour quand une décision change.
+> Dernière mise à jour : 28 octobre 2026. Le plan détaillé du code est dans `docs/plan_code.md`.
+
+## 0. Comment travailler avec l'utilisateur
+- Répondre en **français** (termes techniques anglais acceptés : matcher, matches, RANSAC...).
+- L'utilisateur est en cours **biomédical, pas ingénieur IA** : expliquer simplement, sans équations inutiles, avec des exemples concrets. Il veut comprendre, pas seulement obtenir du code.
+- Ne pas affirmer qu'un lien, un format ou une licence est correct sans l'avoir vérifié ; dire ce qui est vérifié et ce qui ne l'est pas.
+
+## 1. Cadre du cours
+- Projet **individuel** en reconstruction 3D : ré-implémentation, comparaison de plusieurs algorithmes sur un même dataset, ou nouvelle approche. Ici : **comparaison d'algorithmes**.
+- Proposition de 1 à 2 pages (PDF) sur Moodle, due le **10 octobre** (statut à confirmer avec l'utilisateur : la date est dépassée). Structure : sujet et contexte, méthodologie avec schéma du pipeline, ce qui est (ré)implémenté, données, métriques. Le choix du projet doit être discuté avec un instructeur.
+- Présentation orale de 10 min + 5 min de questions, dans les 3 à 4 dernières semaines du cours. Slides en PDF sur Moodle avant 9 h le jour de la présentation.
+- Rapport final PDF, **15 pages maximum** (références comprises), au plus tard le **8 décembre**.
+
+## 2. Question de recherche
+Les matchers par apprentissage profond, entraînés sur des photos naturelles, gardent-ils leur avantage sur SIFT quand on passe à des images endoscopiques ? On mesure la précision de la **pose relative de caméra** (R et direction de t) sur un jeu de données naturel et un jeu médical.
+
+**Hypothèse :** les matchers profonds battent SIFT sur images naturelles ; sur endoscopie tout le monde se dégrade, mais les méthodes sans détecteur (LoFTR, RoMa) se dégradent moins que SIFT. Reflets spéculaires et grands mouvements restent difficiles pour tous.
+
+## 3. Méthodes comparées (toutes open source)
+| Méthode | Source |
+|---|---|
+| SIFT (baseline classique) | OpenCV |
+| SuperPoint + LightGlue | paquet `lightglue` (LightGlue : Apache-2.0 ; poids SuperPoint à licence plus restrictive, sans importance pour un projet de cours) |
+| LoFTR | Kornia |
+| RoMa (dense) | paquet `romatch` |
+
+Option : ORB comme baseline faible. Aucun entraînement : on réutilise les poids pré-entraînés (téléchargés automatiquement, sans compte, d'après ce que l'on sait ; seul LightGlue a été vérifié).
+
+## 4. Pipeline (identique pour toutes les méthodes, seule l'étape 2 change)
+1. Paire d'images + matrice caméra K.
+2. Matcher → liste de matches (avec des erreurs). Même nombre maximal de matches pour tous (RoMa : sous-échantillon aléatoire).
+3. Matrice essentielle + RANSAC (OpenCV, mêmes réglages pour tous, par ex. `USAC_MAGSAC` avec un seuil fixe en pixels) puis `recoverPose` → R et t estimés.
+4. Comparaison avec R et t de vérité terrain.
+5. Erreurs en degrés : rotation, et direction de translation (l'échelle est inconnue avec deux images, donc on ne compare que la direction).
+
+Réglages fixés pour tous : taille d'image, nombre maximal de matches, RANSAC.
+
+## 5. Métriques
+- Erreur de rotation (degrés) ; erreur de direction de translation (degrés).
+- **AUC de pose @ 5°, 10°, 20°** : on prend la plus grande des deux erreurs par paire, puis l'aire sous la courbe « fraction de paires sous un seuil ». Score principal.
+- Erreur médiane ; **taux d'échec** (paires sans pose estimable).
+- Nombre de matches ; temps par paire ; mémoire GPU (secondaires).
+- **Écart de domaine** : même score (par ex. AUC@10) sur le jeu médical moins sur ETH3D, par méthode.
+- Résultats par dataset, par méthode et par niveau de difficulté. Si le temps le permet : analyse des zones spéculaires / peu texturées.
+
+## 6. Données
+Aucune inscription nécessaire d'après les pages officielles (non testé par nous). Pas de « paires toutes faites » : on **fabrique les paires** à partir de séquences avec poses. Plan : environ 300 à 500 paires par dataset, 3 niveaux de difficulté (petit, moyen, grand mouvement).
+
+### Naturel : ETH3D (13 scènes d'entraînement, DSLR, poses de haute précision)
+- Lien : `https://www.eth3d.net/data/multi_view_training_dslr_undistorted.7z` (archive `.7z` lourde ; images non distordues + calibration au format texte COLMAP). Licence CC BY-NC-SA 4.0.
+- **Problème rencontré :** l'utilisateur a eu `ERR_EMPTY_RESPONSE` depuis `www.eth3d.net` alors que le site répond de notre côté. Pistes : autre réseau ou sans VPN, `eth3d.net` sans `www`, téléchargement scène par scène (à confirmer sur la page « Datasets »), `curl -L -C - -O` / `wget -c` pour reprendre. Les copies Hugging Face trouvées ne sont pas officielles et ne conviennent pas (profondeur seule, ou 49 Go).
+- Pose relative (COLMAP `images.txt`, monde vers caméra) : `R_rel = R2 @ R1.T`, `t_rel = t2 - R_rel @ t1`.
+- Les images sont très grandes : les réduire (~1000 px de large) **et réduire K dans les mêmes proportions**.
+- Choix des paires : couples aléatoires de la même scène, angle entre les directions de vue d'environ 5° à 30° ; vérifier quelques paires à l'œil.
+- Plan B si ETH3D est inaccessible : MegaDepth-1500 (paires, K et poses déjà fournies, mais LoFTR, LightGlue et RoMa y ont été entraînés, donc biais en leur faveur à signaler).
+
+### Médical principal : C3VD (coloscopie, fantôme en silicone)
+- Page : `https://durr.jhu.edu/C3VD`. Vidéos `.zip` sur Google Drive (0,6 à 11 Go). Licence CC BY-NC-SA 4.0, citer l'article.
+- Vidéos conseillées (~6,5 Go) : `desc_t4_a` (148 images), `trans_t2_a` (194), `trans_t2_c` (235), `trans_t3_a` (250). Calibration : `cfhq190l_omnidirectional_params.zip`.
+- Chaque vidéo : images couleur (seules utilisées) + profondeur, normales, flux, occlusion (inutiles ici) + `pose.txt`.
+- Paire = images i et i+k de la même vidéo. Écart k de départ : 5 (facile), 15 (moyen), 30 (difficile), à ajuster après inspection.
+- **Convention de pose :** `pose.txt` contient des matrices 4x4 **caméra vers monde** (une par image, aplaties ligne par ligne). Pour comparer à `recoverPose` d'OpenCV (caméra 1 vers caméra 2), la vérité terrain est `inv(T2) @ T1` (et non `inv(T1) @ T2`). À confirmer sur données réelles (étape 2b du plan du code).
+- **Calibration :** modèle omnidirectionnel (type fisheye), pas de K pinhole direct. Il faut corriger la distorsion puis calculer le K des images corrigées. C'est la partie la plus délicate : à faire en premier. Le dépôt GitHub `DurrLab/C3VD` peut aider (non consulté).
+- Limite à signaler : c'est un fantôme, pas du vrai tissu.
+
+### Médical secondaire proposé : EndoSLAM (tissu réel ex vivo)
+- Organes de porc ex vivo (côlon, estomac, intestin grêle), 35 sous-ensembles avec pose 6D mesurée par bras robotisé. Données : Mendeley Data `data.mendeley.com/datasets/cd2rtzm23r` ; code : `github.com/CapsuleEndoscope/EndoSLAM`.
+- **Non vérifié :** format des poses, calibration, licence, taille. À contrôler avant de s'engager. Remplacerait SERV-CT / SCARED et permettrait de comparer fantôme (C3VD) contre tissu réel. Optionnel : seulement s'il reste du temps (étape 6).
+
+### Écartés ou en repli
+- SERV-CT / SCARED (stéréo laparoscopique) : la paire est naturelle (calibration stéréo) mais le décalage est toujours le même, presque sans rotation, donc test peu varié ; SCARED demande une inscription (non revérifié). SERV-CT reste le repli.
+- Autres idées examinées et non retenues : homographies, dégradations synthétiques, appariement de nuages de points 3D.
+
+## 7. Ce que l'utilisateur implémente / réutilise
+- **Réutilisé :** les 4 matchers et leurs poids, OpenCV (matrice essentielle, `recoverPose`).
+- **Implémenté :** chargeurs de données (images, K, poses, correction de distorsion) ; sélection de paires par difficulté ; calcul des R et t de vérité terrain ; métriques et script d'évaluation avec réglages identiques ; graphiques et analyse des échecs. Option : écrire soi-même matrice essentielle + RANSAC.
+- Le code est écrit avec Claude Code (mode agentique). Vérifier la politique du cours sur l'usage de l'IA et la mentionner dans le rapport si nécessaire.
+
+## 8. Livrables déjà produits
+- `proposition_projet.pdf` et `proposition_projet.docx` (français, modifiable) ; `project_proposal.pdf` (anglais). 2 pages, schéma du pipeline, 9 références (écrites de mémoire, **à vérifier**).
+- Les versions actuelles contiennent encore : `inv(T1) @ T2` pour C3VD, une « matrice K connue » sans mention de la calibration omnidirectionnelle, et SERV-CT/SCARED comme second jeu médical.
+- `docs/plan_code.md` : plan complet du code, étapes et prompts Claude Code.
+
+## 9. À faire / points ouverts
+1. Vérifier avec l'utilisateur si la proposition du 10 octobre a été rendue et validée par un instructeur ; sinon contacter un instructeur.
+2. Mettre à jour la proposition : convention de pose `inv(T2) @ T1`, calibration omnidirectionnelle de C3VD, EndoSLAM si retenu.
+3. Résoudre le téléchargement d'ETH3D.
+4. Télécharger C3VD et vérifier format des poses et calibration ; vérifier EndoSLAM.
+5. Écrire et tester le code en suivant les étapes 0 à 8 de `docs/plan_code.md` (section 9).
+6. Vérifier les 9 références et le nombre de paires annoncé (300 à 500 = estimation).
+7. Préparer la présentation (10 min) : message clé = AUC@10°, taux d'échec, écart de domaine ; puis le rapport (15 pages max, 8 décembre).
+8. Confirmer quelle machine (GPU) fait tourner les expériences.
+
+## 10. Historique des décisions
+- Design initial (SIFT + LoFTR/RoMa, profondeur par triangulation, Middlebury + SCARED) abandonné : trop long pour 2 pages, sparse/dense peu comparables, métriques en mm non comparables entre datasets, effet de domaine non isolé.
+- Nouveau design retenu : **pose relative R et t**, plus simple à présenter, métriques sans échelle et comparables entre datasets.
+- 28 octobre : le code sera écrit avec Claude Code, en 11 sessions (plan dans `docs/plan_code.md`).

@@ -1,0 +1,15 @@
+# Données et résultats lourds : jamais sur GitHub
+data/
+results/matches/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Éditeurs / système
+.vscode/
+.idea/
+.DS_Store

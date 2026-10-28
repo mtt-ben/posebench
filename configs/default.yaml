@@ -1,0 +1,24 @@
+# Réglages communs à TOUTES les méthodes (voir docs/plan_code.md, section 5).
+# Points de départ raisonnables, pas encore testés : à figer après les essais sur 50 paires.
+seed: 0
+image:
+  long_side: 1024          # on réduit l'image ET K du même facteur
+matching:
+  max_matches: 2048        # plafond identique pour tous
+  sift_ratio: 0.8          # test de Lowe pour SIFT
+  loftr_weights: outdoor   # même jeu de poids sur les 2 datasets
+  roma_weights: outdoor
+ransac:
+  method: USAC_MAGSAC
+  threshold_px: 1.0
+  confidence: 0.99999
+  max_iters: 10000
+failure:
+  min_matches: 5           # en dessous : échec
+  error_if_failed: 180     # degrés
+pairs:
+  per_level: 150           # x 3 niveaux = 450 paires par dataset
+  eth3d_angle_bins: [[5,10],[10,20],[20,30]]
+  c3vd_frame_gaps: [5, 15, 30]
+metrics:
+  auc_thresholds: [5, 10, 20]
