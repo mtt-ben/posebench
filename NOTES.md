@@ -6,9 +6,14 @@
 - 28 oct 2026 (étape 0) : dépôt git initialisé à la racine `Project/` ; arborescence de la
   section 3 créée (fichiers vides avec docstring) ; `CLAUDE.md`, `.gitignore`,
   `environment.yml`, `pyproject.toml`, `configs/default.yaml`, `scripts/00_check_env.py`.
+- Environnement conda `posebench` créé ; `00_check_env.py` tourne : Python 3.11.18,
+  PyTorch 2.14.1+cu130, opencv 5.0.0, kornia 0.9.0, lightglue et romatch importés. GPU non dispo.
+- pytest : aucun test pour l'instant (normal, pas encore de code de géométrie).
+- Premier commit fait.
 
 ## Reste
-- Étape 0 : installer le pilote NVIDIA, relancer `00_check_env.py`, premier commit, push GitHub.
+- Étape 0 : installer le pilote NVIDIA (`sudo ubuntu-drivers install` + redémarrage),
+  relancer `00_check_env.py` pour confirmer le GPU ; créer le dépôt GitHub et pousser.
 - Étape 1 : geometry.py, estimate.py, metrics.py + test synthétique.
 
 ## Décisions
