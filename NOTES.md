@@ -96,6 +96,29 @@
     de son faible nombre d'inliers (~8).
   - Temps / mémoire GPU (RTX 4060 Laptop) : SP+LG 0,09 s / 0,6 Go ; LoFTR 0,4-0,5 s / 2,2-3,2 Go ;
     RoMa 1,0 s / 4,4 Go ; SIFT 0,15 s (CPU).
+- 11 nov 2026 (étape 5) : **runs complets faits, config figée** (aucune valeur changée ; en-tête de
+  `configs/default.yaml`). 450 paires x 2 datasets x 4 méthodes = 3600 lignes dans `results/poses.csv`,
+  aucune erreur dans les logs (`results/logs/`, non versionnés), **aucun échec de pose**. **55 tests passent.**
+  - Résultat (AUC@5 / @10 / @20, tous niveaux) — ETH3D : RoMa 97,0 / 98,4 / 99,2 ; LoFTR 93,4 / 96,1 / 97,6 ;
+    SP+LG 91,5 / 94,9 / 96,9 ; SIFT 77,0 / 84,3 / 89,3. C3VD : RoMa 53,6 / 74,0 / 86,0 ; LoFTR 49,5 / 71,6 / 84,7 ;
+    SP+LG 45,4 / 67,2 / 81,5 ; SIFT 20,0 / 34,5 / 46,7. **Écart de domaine AUC@10 : RoMa −24,4 ; LoFTR −24,5 ;
+    SP+LG −27,7 ; SIFT −49,8.**
+  - Durée réelle du matching (600 paires par méthode, les 300 autres déjà en cache) : SP+LG 3 min, SIFT 4 min,
+    LoFTR 7,5 min, RoMa 14,5 min ; 03 sur 3600 lignes ~5 min.
+  - **Défaut corrigé dans `estimate.py`** : on passait à OpenCV des points normalisés (divisés par la focale).
+    `USAC_MAGSAC` y est moins bon qu'en pixels (le RANSAC classique donne exactement les mêmes chiffres dans
+    les deux unités : le problème vient de MAGSAC d'OpenCV, pas de notre géométrie). Maintenant : points
+    normalisés x focale moyenne, K virtuel diag(f, f, 1), seuil en px. Effet sur 150 paires, AUC@10 :
+    SIFT ETH3D 65,0 -> 83,2 ; LoFTR ETH3D 88,8 -> 95,8 ; SIFT C3VD 26,1 -> 33,3 ; RoMa C3VD 74,7 -> 73,6.
+    Après correction, le seuil (0,25 à 2 px) ne change presque plus rien. 2 nouveaux tests.
+  - **Précision de la vérité terrain C3VD** (`scripts/checks/c3vd_gt_precision.py`, 450 paires, matches RoMa,
+    pose PnP avec la profondeur comparée à la vérité terrain) : écart médian **0,23° en rotation, 2,3° en
+    direction de translation, 0,36 mm en position** (0,25 / 0,37 / 0,43 mm par niveau). Erreur de transfert
+    des bons matches : 5,9 px avec la pose GT contre 1,2 px avec la pose PnP.
+  - **Convention `inv(T2) @ T1` validée sur les 4 vidéos** : meilleure sur 450 / 450 paires.
+  - **Reproductibilité** (`scripts/checks/reproducibility_check.py`) : 12 paires par méthode recalculées
+    dans un nouveau programme = mêmes matches et même pose (écart 0) ; `poses.csv` identique à l'octet près
+    sur deux passages de 03.
 
 ## Reste
 - Étape 0 : créer le dépôt GitHub et pousser (reporté volontairement).
@@ -105,34 +128,16 @@
   Claude a regardé ETH3D facile/difficile et C3VD difficile, pas les niveaux moyens ni C3VD facile.
 - Étape 4b : l'utilisateur doit regarder les dessins de matches (`results/figures/checks/matches_*.png`).
   Claude a regardé RoMa / C3VD et SP+LightGlue / ETH3D seulement.
-- **Prochaine étape : 5** (runs complets). **Avant les runs complets (recommandation du 11 nov) :**
-  1. **Précision de la vérité terrain C3VD** (le point le plus important, pas couvert par le plan) :
-     toutes les méthodes plafonnent à 37-48 % de matches à < 3 px de leur ligne épipolaire sur C3VD
-     (contre 84-100 % sur ETH3D), et les matches RoMa « rouges » suivent visuellement le même mouvement
-     que les verts. Mesurer l'erreur des matches **RoMa** (le plus précis) avec le transfert par la
-     profondeur (outils de `scripts/checks/c3vd_check.py`) sur les 4 vidéos : si les bons matches tombent
-     à quelques px, la vérité terrain n'est précise qu'à quelques px -> l'AUC@5° C3VD mesure en partie ce
-     bruit ; le dire dans le rapport (et peut-être mettre l'AUC@10 en avant pour C3VD).
-  2. Même test de transfert = validation de la convention `inv(T2) @ T1` sur les 3 autres vidéos.
-  3. **Reproductibilité** (section 7 du plan) : recalculer quelques paires en forçant le calcul (le
-     cache empêche de recalculer en relançant 02) et comparer `poses.csv`. Déjà vérifié : même calcul
-     relancé dans le même programme = mêmes matches à 0,01 px (tests pytest).
-  4. Essais sur 50 paires par niveau, puis figer la config (prévu par le plan).
-- **Durée estimée de l'étape 5** (11 nov, mesurée sur les essais, lecture des images comprise) : matching
-  complet 2 x 450 paires ≈ **40 min** (RoMa ~18,5 min, LoFTR ~10, SIFT ~6, SP+LG ~4,5) ; les essais sur
-  50 paires par niveau (~13 min) en font partie (cache réutilisé) ; 03 sur 3600 lignes ~3-5 min
-  (12,7 s pour 120 lignes) ; vérifications d'avant-runs ~5-10 min de calcul + un petit script à écrire.
-  Total ≈ 1 h de calcul, 2-3 h de session avec les discussions.
-- Gains de temps optionnels pour l'étape 5 : (a) `03_estimate.py` construit chaque matcher (charge les
-  poids, ~10 s) juste pour lire ses réglages -> lire les réglages sans charger le réseau ; (b) cache des
-  images ETH3D réduites à 1024 px (gain ~12 min sur le run complet, ~300 Mo).
+- **Prochaine étape : 6** (tableau final CSV + LaTeX, figures, galerie d'échecs). À prévoir dans les figures :
+  mettre l'AUC@10 (ou @20) en avant pour C3VD et expliquer le plancher de ~2° de la vérité terrain.
+- Gain de temps optionnel : `03_estimate.py` construit chaque matcher (charge les poids, ~10 s) juste pour
+  lire ses réglages.
 - **Option (additionnel) : C3VDv2** pour élargir le jeu médical (même endoscope, 169 vidéos avec vérité
   terrain, 2 formes de côlon, paires propre / débris v2-v3 à trajectoire identique). Détails, liens et
   points à vérifier (pose annoncée **ligne par ligne**, nouveau fichier de calibration) dans
   `docs/plan_projet.md`, section 6. Rien de téléchargé. À faire seulement après les runs principaux.
 - Proposition (PDF/docx) : toujours les anciennes infos (convention, calibration, SERV-CT, 300-500 paires).
-- Calendrier (11 nov) : étapes 3, 4a et 4b finies le 11 nov (étape 4 prévue le 9) ; runs complets prévus
-  le 15 nov : faisable (~1 h de calcul) si l'étape 5 est faite d'ici là.
+- Calendrier (11 nov) : étape 5 finie le 11 nov (prévue le 15) ; étape 6 prévue du 13 au 20 nov, slides le 16.
 
 ## Décisions
 - Racine du dépôt = `Project/` (pas de sous-dossier `posebench/`) ; le code est dans `src/posebench/`.
@@ -190,8 +195,20 @@
   LoFTR ≈ +0,5 px (x et y), SuperPoint ≈ −0,5 px (x seulement), SIFT ≈ +0,25 px, RoMa ≈ 0. Effet simulé sur
   la pose (scène synthétique, mouvement latéral ou vers l'avant) : ≤ 0,003° en rotation, ≤ 0,08° en
   translation, négligeable devant les seuils d'AUC (5°). On garde les méthodes telles que fournies.
+- 11 nov (étape 5) : **config figée** sans changement de valeur. `estimate.py` : points en pixels (caméra
+  virtuelle de focale moyenne) pour `findEssentialMat` et `recoverPose` (remplace « coordonnées normalisées,
+  seuil divisé par la focale »). Seuil RANSAC gardé à 1 px.
 
 ## Problèmes ouverts
+- **Vérité terrain C3VD : plancher d'environ 2° en direction de translation** (0,36 mm en position). RoMa
+  (2,0° d'erreur médiane) est déjà à ce plancher : l'AUC@5° C3VD mesure surtout ce bruit. Les paires
+  « faciles » ont de moins bons scores que les « difficiles » pour toutes les méthodes (RoMa AUC@10 :
+  61,8 / 77,9 / 82,7) car 0,36 mm pèse plus sur un déplacement de 1-3 mm. À dire dans le rapport.
+  L'écart est en partie systématique (sur 150 paires : caméra 2 décalée de −0,16 ± 0,13 mm en x, dans les
+  4 vidéos, vu aussi sans profondeur avec 3 matchers ; il ne change pas de signe avec le sens du mouvement,
+  donc pas une simple erreur de point principal). **Cause non trouvée.**
+- ETH3D presque saturé pour les méthodes profondes (AUC@10 de 94,9 à 98,4) : elles s'y distinguent peu, et
+  les niveaux de difficulté changent peu les scores (sauf pour SIFT : 87,0 / 85,8 / 80,7).
 - Niveaux non équivalents entre datasets : C3VD tourne peu (rotation médiane 2-6°) contre 8-25° pour
   ETH3D ; la difficulté C3VD vient surtout de l'avancée dans le côlon. À dire dans le rapport ; l'écart
   de domaine se calcule sur toutes les paires.
@@ -203,20 +220,13 @@
 - Recouvrement C3VD : ne tient pas compte des occlusions (plis qui cachent une zone).
 - Disque : 60 Go libres le 11 nov (C3VD 18 Go + ETH3D 5,6 Go décompressés). Les archives d'origine sont
   encore dans `~/Downloads` (à supprimer ou non : choix de l'utilisateur).
-- C3VD : précision de la vérité terrain inconnue : les bons matches SIFT tombent à 1-5 px du point
-  prédit, pas à < 1 px (vient-elle de la pose GT, de la profondeur, de SIFT ?). Renforcé à l'étape 4b :
-  les 4 méthodes plafonnent à 37-48 % de matches compatibles avec la vraie pose sur C3VD. Si la GT n'est
-  précise qu'à quelques pixels, l'AUC@5° sera bruitée sur C3VD. Test prévu avant l'étape 5 (voir « Reste »).
 - C3VD : mouvement surtout le long de l'axe de visée (épipole au centre de l'image) : la direction de
   translation y est difficile à estimer pour toutes les méthodes. À garder en tête pour l'analyse.
 - C3VD : unités mm seulement probables (cohérent : profondeur en mm donne un bon transfert). Profil de
   mouvement (11 nov) : toutes les vidéos ont de longues phases presque immobiles ; images clés gardées :
   `desc_t4_a` 61 / 148, `trans_t2_a` 63 / 194, `trans_t2_c` 44 / 235, `trans_t3_a` 32 / 250. Profondeur
   médiane de la scène : 15 à 20 mm.
-- Seuil RANSAC 1 px peut-être strict : en synthétique avec 1 px de bruit, 209 / 350 vrais matches
-  gardés (pose quand même bonne). À revoir à l'étape 5 (essais sur 50 paires).
-- Non testé : le cas « plusieurs E renvoyées » (aucune paire ne l'a déclenché à ce jour) ; transfert par
-  la profondeur sur les 3 autres vidéos C3VD (convention validée sur `trans_t2_a` seulement) ; aucune
+- Non testé : le cas « plusieurs E renvoyées » (aucune paire ne l'a déclenché à ce jour) ; aucune
   paire en échec rencontrée sur données réelles (cas « échec = 180° » testé seulement en pytest) ;
   RoMa avec l'extension compilée `local_corr` (même calcul, non comparé ; à signaler dans le rapport).
 - Tests des réseaux (`tests/test_deep_matchers.py`) : sautés sur une machine sans GPU ou sans poids

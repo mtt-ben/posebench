@@ -106,7 +106,7 @@ Noté le 11 nov 2026 d'après la page du projet et l'article ; **rien n'a été 
 2. Mettre à jour la proposition : convention de pose `inv(T2) @ T1`, calibration omnidirectionnelle de C3VD, EndoSLAM si retenu.
 3. ~~Résoudre le téléchargement d'ETH3D.~~ Fait.
 4. ~~Télécharger C3VD et vérifier format des poses et calibration~~ (fait, 4 vidéos) ; vérifier EndoSLAM ; option : C3VDv2 (section 6).
-5. Écrire et tester le code en suivant les étapes 0 à 8 de `docs/plan_code.md` (section 9).
+5. Écrire et tester le code en suivant les étapes 0 à 8 de `docs/plan_code.md` (section 9). Étapes 0 à 5 faites le 11 nov (runs complets, config figée) ; reste 6 à 8. À dire dans le rapport : la vérité terrain C3VD a un plancher d'environ 2° en direction de translation (voir `NOTES.md`).
 6. Vérifier les 9 références ; nombre de paires final = 450 par dataset (à reporter dans la proposition / le rapport).
 7. Préparer la présentation (10 min) : message clé = AUC@10°, taux d'échec, écart de domaine ; puis le rapport (15 pages max, 8 décembre).
 8. Confirmer quelle machine (GPU) fait tourner les expériences.

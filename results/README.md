@@ -1,14 +1,14 @@
 # Que contient `results/` ?
 
 Aide-mémoire : ce qu'est chaque fichier, comment le lire, comment le refaire.
-Mis à jour le 11 novembre 2026 (étape 4 : matchers).
+Mis à jour le 11 novembre 2026 (étape 5 : runs complets).
 
 | Dossier | Contenu | Versionné sur git ? |
 |---|---|---|
 | `figures/checks/` | Figures de **contrôle** (vérifier que le code et les données sont justes). Pas des résultats du projet. | Non : on les refait avec les commandes ci-dessous |
 | `matches/` | Matches sauvegardés : un dossier par méthode + empreinte des réglages (`settings.json` dedans) | Non (trop lourd) |
 | `figures/pairs_histograms.png` | Répartition des paires par niveau (étape 3), utilisable dans le rapport | Oui |
-| `poses.csv`, `tables/` | Résultats du benchmark. **Pour l'instant : essai sur 5 paires par niveau** (étape 4) ; les vrais résultats viendront à l'étape 5 | Oui |
+| `poses.csv`, `tables/` | Résultats du benchmark : **run complet du 11 nov, 450 paires par dataset x 4 méthodes** (3600 lignes), config figée. `tables/c3vd_gt_precision.csv` = contrôle de la vérité terrain C3VD (voir en bas) | Oui |
 
 ---
 
@@ -159,8 +159,42 @@ python scripts/04_metrics.py                     # -> results/tables/metrics.csv
 |---|---|---|
 | `checks/matches_<méthode>_<dataset>.png` | 300 matches tirés au hasard sur une paire de niveau moyen ; vert = compatible avec la vraie pose, rouge = non | ETH3D : presque tout vert. C3VD : ~40-50 % de vert pour toutes les méthodes, alors que les rouges ont souvent l'air justes : signe probable d'une vérité terrain C3VD précise à quelques px seulement (à vérifier, voir `NOTES.md`) |
 
-### À retenir (essai sur 5 paires par niveau, à confirmer à l'étape 5)
+### À retenir (ancien essai sur 5 paires par niveau, remplacé par l'étape 5 ci-dessous)
 
 - ETH3D : RoMa > SuperPoint+LightGlue ≈ LoFTR > SIFT, l'ordre attendu.
 - C3VD : les 3 méthodes profondes restent autour de 74-77 % d'AUC@10 ; SIFT tombe à 27 %.
 - Petits décalages sous-pixel dans LoFTR, SuperPoint et SIFT (≤ 0,5 px) : non corrigés, effet ≤ 0,08° sur la pose.
+
+---
+
+## Étape 5 : runs complets (11 nov)
+
+### Pour tout refaire
+
+```bash
+python scripts/02_run_matchers.py                  # matching des 2 x 450 paires (~30 min sur GPU ; reprend où il s'est arrêté)
+python scripts/03_estimate.py                      # -> results/poses.csv (3600 lignes, ~5 min)
+python scripts/04_metrics.py                       # -> results/tables/metrics.csv et domain_gap.csv
+python scripts/checks/c3vd_gt_precision.py         # précision de la vérité terrain C3VD -> tables/c3vd_gt_precision.csv
+python scripts/checks/reproducibility_check.py     # recalcule quelques paires et compare au cache
+```
+
+### Résultat principal (AUC@10 en %, 450 paires par dataset, aucun échec de pose)
+
+| Méthode | ETH3D | C3VD | Écart de domaine |
+|---|---|---|---|
+| RoMa | 98,4 | 74,0 | −24,4 |
+| LoFTR | 96,1 | 71,6 | −24,5 |
+| SuperPoint+LightGlue | 94,9 | 67,2 | −27,7 |
+| SIFT | 84,3 | 34,5 | −49,8 |
+
+### Comment lire `c3vd_gt_precision.csv`
+
+- *Calcul* : avec les matches RoMa et la carte de profondeur de l'image 1, on recalcule la pose de la
+  caméra 2 (« PnP ») sans utiliser sa vérité terrain, puis on compare à la vérité terrain.
+- `transfer_gt_px` / `transfer_swapped_px` : erreur de transfert avec la bonne convention / l'autre
+  (bonne convention meilleure sur 450 / 450 paires).
+- `pnp_vs_gt_R_deg`, `pnp_vs_gt_t_deg`, `pnp_vs_gt_pos_mm` : désaccord entre la vérité terrain et les
+  images. Médianes : **0,23°** en rotation, **2,3°** en direction de translation, **0,36 mm** en position.
+- *Conséquence* : sur C3VD, une erreur de ~2° est le plancher de la vérité terrain ; l'AUC@5° y mesure
+  surtout ce bruit, et les paires « faciles » (petit déplacement) sont les plus touchées.
