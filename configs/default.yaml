@@ -17,9 +17,25 @@ failure:
   min_matches: 5           # en dessous : échec
   error_if_failed: 180     # degrés
 pairs:
-  per_level: 150           # x 3 niveaux = 450 paires par dataset
-  eth3d_angle_bins: [[5,10],[10,20],[20,30]]
-  c3vd_frame_gaps: [5, 15, 30]
+  out_dir: data/pairs
+  per_level: 150           # x 3 niveaux = 450 paires par dataset (moins s'il n'y a pas assez de candidates)
+  levels: [easy, medium, hard]
+  eth3d:
+    # niveau = angle (degrés) entre les directions de visée des deux caméras ; intervalles [min, max[
+    view_angle_bins: [[5, 10], [10, 20], [20, 30]]
+    min_covisible_points: 100   # points 3D COLMAP vus par les deux images (sinon pas de recouvrement)
+    min_overlap: 0.05           # ET au moins 5 % des points de l'image qui en voit le moins (décision du 11 nov)
+    max_rotation_deg: 40        # écarte les photos prises penchées (~90° autour de l'axe), décision du 11 nov
+    balance_scenes: true        # paires réparties le plus également possible entre scènes (sinon facade = 55 %)
+  c3vd:
+    # niveau = distance parcourue par la caméra entre les 2 images (mm) ; intervalles [min, max[
+    # (décision du 28 oct : mouvement réel, pas d'écart k fixe ; le minimum de 1 mm évite les paires
+    #  presque sans translation, dont la direction de t n'a pas de sens)
+    distance_bins_mm: [[1, 3], [3, 6], [6, 12]]
+    keyframe_min_mm: 0.25       # on saute les images trop proches de la précédente gardée
+    keyframe_min_deg: 0.5       #  (sinon les phases immobiles donnent des paires en double)
+    min_overlap: 0.3            # part de la scène visible dans les 2 images (profondeur ; plus petit des 2 sens)
+    balance_scenes: false       # tirage proportionnel au nombre de candidates par vidéo (non décidé)
 metrics:
   auc_thresholds: [5, 10, 20]
 c3vd:
@@ -27,3 +43,5 @@ c3vd:
   processed_dir: data/processed/c3vd     # images corrigées + K.txt
   calibration: data/raw/c3vd/calibration/cfhq190l_omnidirectional_values.txt
   undistort_fov_deg: 90    # champ de vue de l'image pinhole corrigée (carrée, côté = image.long_side)
+eth3d:
+  raw_dir: data/raw/eth3d                # une scène par sous-dossier (format COLMAP)

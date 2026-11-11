@@ -88,3 +88,16 @@ def undistort_image(image, map_x, map_y):
     """Applique la correction (interpolation bilinéaire ; hors de l'image brute -> noir)."""
     return cv2.remap(image, map_x, map_y, interpolation=cv2.INTER_LINEAR,
                      borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+
+
+def undistort_depth(depth, map_x, map_y):
+    """Même correction pour une carte de profondeur (mm, NaN = pas de mesure).
+
+    Plus proche voisin (pas d'interpolation : on ne mélange pas deux profondeurs de part et
+    d'autre d'un bord) ; hors de l'image brute -> NaN.
+    """
+    filled = np.where(np.isfinite(depth), depth, 0.0).astype(np.float32)
+    out = cv2.remap(filled, map_x, map_y, interpolation=cv2.INTER_NEAREST,
+                    borderMode=cv2.BORDER_CONSTANT, borderValue=0).astype(float)
+    out[out <= 0] = np.nan
+    return out

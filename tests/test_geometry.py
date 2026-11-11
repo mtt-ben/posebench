@@ -4,11 +4,15 @@ import numpy as np
 import pytest
 
 from posebench.geometry import (
+    angle_between_deg,
+    quaternion_to_rotation,
     relative_pose_from_cam_to_world,
     relative_pose_from_world_to_cam,
     rotation_error_deg,
     scale_intrinsics,
     translation_error_deg,
+    viewing_direction_cam_to_world,
+    viewing_direction_world_to_cam,
 )
 from tests.conftest import project, rotation_from_axis_angle
 
@@ -88,3 +92,37 @@ def test_scale_intrinsics_matches_resized_projection():
     uv_full = project(K, np.eye(3), np.zeros(3), X)
     uv_small = project(scale_intrinsics(K, s), np.eye(3), np.zeros(3), X)
     np.testing.assert_allclose(uv_small, uv_full * s, atol=1e-9)
+
+
+def test_quaternion_to_rotation_matches_rodrigues():
+    from scipy.spatial.transform import Rotation
+
+    R_ref = rotation_from_axis_angle([0.3, -1.0, 0.5], 37.0)
+    x, y, z, w = Rotation.from_matrix(R_ref).as_quat()  # scipy : ordre (x, y, z, w)
+    np.testing.assert_allclose(quaternion_to_rotation(w, x, y, z), R_ref, atol=1e-12)
+    # le signe du quaternion ne change pas la rotation ; un quaternion non normalisé non plus
+    np.testing.assert_allclose(quaternion_to_rotation(-2 * w, -2 * x, -2 * y, -2 * z), R_ref, atol=1e-12)
+    np.testing.assert_allclose(quaternion_to_rotation(1, 0, 0, 0), np.eye(3))
+
+
+def test_viewing_directions_agree_between_conventions():
+    # même caméra décrite dans les deux conventions -> même direction de visée
+    R = rotation_from_axis_angle([1.0, 2.0, 0.5], 50.0)  # monde -> caméra
+    t = np.array([0.4, -1.0, 2.0])
+    T = np.eye(4)
+    T[:3, :3], T[:3, 3] = R.T, -R.T @ t  # caméra -> monde
+    d1, d2 = viewing_direction_world_to_cam(R), viewing_direction_cam_to_world(T)
+    np.testing.assert_allclose(d1, d2, atol=1e-12)
+    # un point devant la caméra, sur son axe, a bien z > 0 dans le repère caméra
+    centre = -R.T @ t
+    assert (R @ (centre + 3 * d1) + t)[2] == pytest.approx(3.0)
+
+
+def test_angle_between_deg():
+    assert angle_between_deg([1, 0, 0], [0, 2, 0]) == pytest.approx(90.0)
+    assert angle_between_deg([1, 0, 0], [1, 0, 0]) == pytest.approx(0.0)
+    assert angle_between_deg([1, 0, 0], [-3, 0, 0]) == pytest.approx(180.0)
+    # deux caméras tournées de 20° autour de l'axe y : directions de visée à 20°
+    R2 = rotation_from_axis_angle([0, 1, 0], 20.0)
+    assert angle_between_deg(viewing_direction_world_to_cam(np.eye(3)),
+                             viewing_direction_world_to_cam(R2)) == pytest.approx(20.0)

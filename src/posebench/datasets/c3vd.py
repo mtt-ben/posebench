@@ -8,6 +8,7 @@ en millimètres, avec la caméra qui regarde vers +z.
 
 from pathlib import Path
 
+import cv2
 import numpy as np
 
 
@@ -38,3 +39,23 @@ def load_video(video_dir):
 def list_videos(raw_dir):
     """Sous-dossiers de raw_dir qui contiennent un pose.txt (= une vidéo)."""
     return sorted(p.parent for p in Path(raw_dir).glob("*/pose.txt"))
+
+
+def depth_path(color_path):
+    """Chemin de la carte de profondeur NNNN_depth.tiff associée à NNNN_color.png."""
+    color_path = Path(color_path)
+    return color_path.with_name(color_path.name.replace("_color.png", "_depth.tiff"))
+
+
+def read_depth_mm(path):
+    """Carte de profondeur C3VD en mm (0 et 65535 = pas de mesure -> NaN), comme exampleDataLoader.py.
+
+    C'est la profondeur le long de l'axe optique (composante z du point dans le repère caméra),
+    validée par le test de transfert de l'étape 2b.
+    """
+    depth = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
+    if depth is None:
+        raise FileNotFoundError(path)
+    depth = depth.astype(float)
+    depth[(depth == 0) | (depth == 65535)] = np.nan
+    return depth / 65535 * 100

@@ -16,7 +16,7 @@ import cv2
 import numpy as np
 
 from posebench.config import REPO_ROOT, load_config
-from posebench.datasets.c3vd import load_video
+from posebench.datasets.c3vd import load_video, read_depth_mm  # noqa: F401 (réexporté pour c3vd_error_plots)
 from posebench.datasets.c3vd_undistort import load_omni_calibration, pixel_to_ray, ray_to_pixel
 from posebench.estimate import estimate_relative_pose
 from posebench.geometry import relative_pose_from_cam_to_world, rotation_error_deg, translation_error_deg
@@ -40,13 +40,6 @@ def sift_matches(img1, img2, ratio):
     pts1 = np.array([k1[m.queryIdx].pt for m in good]).reshape(-1, 2)
     pts2 = np.array([k2[m.trainIdx].pt for m in good]).reshape(-1, 2)
     return pts1, pts2
-
-
-def read_depth_mm(path):
-    """Carte de profondeur C3VD en mm (0 et 65535 = pas de mesure -> NaN), comme exampleDataLoader.py."""
-    depth = cv2.imread(str(path), cv2.IMREAD_UNCHANGED).astype(float)
-    depth[(depth == 0) | (depth == 65535)] = np.nan
-    return depth / 65535 * 100
 
 
 def transfer_error_px(pts1, pts2, depth1, R, t, calib):

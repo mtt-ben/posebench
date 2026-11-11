@@ -59,16 +59,35 @@
 - 28 oct 2026 (fin de session 3) : `scripts/checks/c3vd_error_plots.py` -> 4 graphiques de répartition
   des erreurs (`results/figures/checks/c3vd_errors_*.png`) ; `results/README.md` = aide-mémoire
   (ce qu'est chaque figure, comment la lire, commandes pour tout refaire).
+- 11 nov 2026 (étape 3) : données complètes : 4 vidéos C3VD (148, 194, 235, 250 images, une pose par
+  image, 16 valeurs par ligne) et 13 scènes ETH3D (454 images, toutes PINHOLE, taille = calibration,
+  pas d'orientation EXIF). Les 3 nouvelles vidéos C3VD sont corrigées (`01b`).
+  - `geometry.py` : `quaternion_to_rotation`, `angle_between_deg`, directions de visée (2 conventions).
+  - `datasets/eth3d.py` : lecture COLMAP, K et points 2D passés en convention OpenCV (−0,5 px),
+    réduction image + K (`load_image_resized`, INTER_AREA, plus grand côté = `image.long_side`).
+    Reprojection des points 3D sur 2 images réduites : écart médian **0,12 et 0,19 px**
+    (`scripts/checks/eth3d_check.py`, image regardée : points sur les bons détails).
+  - `datasets/c3vd.py` : `read_depth_mm` et `depth_path` (déplacés depuis `c3vd_check.py`) ;
+    `c3vd_undistort.undistort_depth` (plus proche voisin).
+  - `pairs.py` + `scripts/01_make_pairs.py` -> `data/pairs/eth3d.csv` et `data/pairs/c3vd.csv` :
+    **150 paires par niveau et par dataset (450 + 450)**. Médianes ETH3D : angle de vue 7,8 / 14,9 / 24,1°,
+    recouvrement 0,46 / 0,44 / 0,38. Médianes C3VD : distance 1,9 / 4,5 / 7,8 mm, rotation 2,1 / 3,9 / 6,1°,
+    recouvrement 0,77 / 0,56 / 0,38. Figures : `results/figures/pairs_histograms.png` (versionnée),
+    planches `results/figures/checks/pairs_*.png` ; mode d'emploi dans `results/README.md`.
+  - **43 tests passent** (nouveaux : `test_eth3d.py` dont 1 sur données réelles, `test_pairs.py`, 3 dans
+    `test_geometry.py`).
 
 ## Reste
 - Étape 0 : créer le dépôt GitHub et pousser (reporté volontairement).
 - Étape 2b : l'utilisateur doit regarder les figures (`results/figures/checks/`, mode d'emploi dans
   `results/README.md`) pour valider à l'œil.
-- `docs/plan_code.md` parle encore de l'écart k = 5/15/30 pour C3VD (tableau des modules, prompt de
-  l'étape 3) et la config garde `c3vd_frame_gaps` : à corriger à l'étape 3 avec le critère de mouvement.
-- Proposition (PDF/docx) : toujours les anciennes infos (convention, calibration, SERV-CT).
-- Avant l'étape 3 : les 3 autres vidéos C3VD (`desc_t4_a`, `trans_t2_c`, `trans_t3_a`) dans
-  `data/raw/c3vd/<nom>/` ; ETH3D décompressé dans `data/raw/eth3d/`.
+- Étape 3 : l'utilisateur doit regarder les planches de paires (`results/figures/checks/pairs_*.png`).
+  Claude a regardé ETH3D facile/difficile et C3VD difficile, pas les niveaux moyens ni C3VD facile.
+- **Prochaine étape : 4a** (chaîne complète avec SIFT : `matchers/base.py`, `sift.py`, `cache.py`,
+  scripts 02-04). ETH3D : les images sont réduites à la volée (~0,2 s/image) ; envisager un cache
+  d'images réduites si c'est trop lent à l'étape 5.
+- Proposition (PDF/docx) : toujours les anciennes infos (convention, calibration, SERV-CT, 300-500 paires).
+- Calendrier : en retard d'environ une semaine (étape 4 prévue finie le 9 nov, runs complets le 15).
 
 ## Décisions
 - Racine du dépôt = `Project/` (pas de sous-dossier `posebench/`) ; le code est dans `src/posebench/`.
@@ -90,22 +109,46 @@
   SIFT + estimate.py (qui ne voit pas le signe de t quand la rotation est faible).
 - 28 oct : `results/figures/checks/` non versionné (régénérable, voir `results/README.md`).
 - 28 oct (étape 2a) : paires C3VD choisies d'après le **mouvement réel** (distance mm / angle),
-  pas d'après un écart k fixe. Critère à fixer à l'étape 3 ; `c3vd_frame_gaps` de la config à remplacer.
+  pas d'après un écart k fixe. Critère fixé le 11 nov (ci-dessous) ; `c3vd_frame_gaps` supprimé.
+- 11 nov (étape 3) : critères de paires (tous dans `configs/default.yaml`, section `pairs`) :
+  - ETH3D : niveau = angle entre directions de visée [5,10[ / [10,20[ / [20,30[ ; ≥ 100 points 3D communs
+    **et** ≥ 5 % de recouvrement (choix de l'utilisateur, plutôt que 10 %) ; rotation ≤ 40° (exclut
+    10 paires où une photo est prise penchée, ~90° autour de l'axe : avantage injuste pour SIFT) ;
+    **répartition équilibrée entre scènes** (plafond qui monte tout seul ; sinon `facade` = 55 %,
+    maintenant 71 / 450 = 16 %).
+  - C3VD : images clés (≥ 0,25 mm ou ≥ 0,5° depuis la dernière gardée, enlève les phases immobiles) ;
+    niveau = distance parcourue [1,3[ / [3,6[ / [6,12[ mm ; recouvrement ≥ 0,3, calculé avec la
+    profondeur, **plus petit des deux sens** (dans un seul sens, une caméra qui recule donnait 1,0) ;
+    tirage proportionnel entre vidéos (`balance_scenes: false`, non discuté).
+  - Graine `seed: 0` pour le tirage ; colonnes du CSV : dataset, scene, image1, image2 (chemins relatifs
+    au dépôt ; ETH3D = JPEG bruts, C3VD = images corrigées), level, view_angle_deg, rotation_deg,
+    baseline (mm pour C3VD, unités COLMAP pour ETH3D), overlap, n_covisible.
 
 ## Problèmes ouverts
-- Disque : le projet est maintenant sur une partition avec ~85 Go libres (28 oct) ; une vidéo C3VD
-  décompressée pèse ~4 Go, donc le problème de place semble réglé (à surveiller avec ETH3D).
+- Niveaux non équivalents entre datasets : C3VD tourne peu (rotation médiane 2-6°) contre 8-25° pour
+  ETH3D ; la difficulté C3VD vient surtout de l'avancée dans le côlon. À dire dans le rapport ; l'écart
+  de domaine se calcule sur toutes les paires.
+- C3VD : paires difficiles surtout dans `desc_t4_a` (105 / 150), aucune dans `trans_t3_a` (caméra presque
+  immobile). Équilibrer les vidéos ? Pas décidé.
+- ETH3D : la scène `terrains` ne donne aucune paire (angles < 5° ou > 60°) -> 12 scènes. L'angle de vue
+  ne mesure pas toute la difficulté (paire « facile » à 8° avec grand déplacement et 25 % de recouvrement).
+  Unités ETH3D (mètre ?) non vérifiées : seules les directions servent, sans importance pour la métrique.
+- Recouvrement C3VD : ne tient pas compte des occlusions (plis qui cachent une zone).
+- Disque : 60 Go libres le 11 nov (C3VD 18 Go + ETH3D 5,6 Go décompressés). Les archives d'origine sont
+  encore dans `~/Downloads` (à supprimer ou non : choix de l'utilisateur).
 - C3VD : précision de la vérité terrain inconnue : les bons matches SIFT tombent à 1-5 px du point
   prédit, pas à < 1 px (vient-elle de la pose GT, de la profondeur, de SIFT ?). Si la GT n'est
   précise qu'à quelques pixels, l'AUC@5° sera bruitée sur C3VD : à signaler dans le rapport.
 - C3VD : mouvement surtout le long de l'axe de visée (épipole au centre de l'image) : la direction de
   translation y est difficile à estimer pour toutes les méthodes. À garder en tête pour l'analyse.
-- C3VD : unités mm seulement probables (cohérent : profondeur en mm donne un bon transfert). Profil de mouvement
-  des 3 autres vidéos inconnu : si elles ont aussi de longues phases immobiles, il y aura peu de paires
-  utiles (~60 images utiles dans `trans_t2_a`).
+- C3VD : unités mm seulement probables (cohérent : profondeur en mm donne un bon transfert). Profil de
+  mouvement (11 nov) : toutes les vidéos ont de longues phases presque immobiles ; images clés gardées :
+  `desc_t4_a` 61 / 148, `trans_t2_a` 63 / 194, `trans_t2_c` 44 / 235, `trans_t3_a` 32 / 250. Profondeur
+  médiane de la scène : 15 à 20 mm.
 - Seuil RANSAC 1 px peut-être strict : en synthétique avec 1 px de bruit, 209 / 350 vrais matches
   gardés (pose quand même bonne). À revoir à l'étape 5 (essais sur 50 paires).
-- Non testé : le cas « plusieurs E renvoyées » ; les 3 autres vidéos C3VD ; tout ETH3D.
+- Non testé : le cas « plusieurs E renvoyées » ; transfert par la profondeur sur les 3 autres vidéos C3VD
+  (convention validée sur `trans_t2_a` seulement) ; aucun matcher sur ETH3D.
 - `scripts/checks/c3vd_check.py` contient une petite fonction SIFT provisoire (`sift_matches`) :
   la remplacer par `matchers/sift.py` à l'étape 4a pour qu'il n'y ait qu'un seul SIFT.
 - Validateur de couleurs des graphiques non lancé (Node absent) : couleurs prises dans une palette
@@ -115,4 +158,3 @@
   `pip install --force-reinstall --no-deps opencv-contrib-python`.
 - Versions exactes des paquets à figer dans `environment.yml` une fois tout validé.
 - Poids des modèles (SuperPoint/LightGlue, LoFTR, RoMa) pas encore téléchargés ni testés.
-- ETH3D : `ERR_EMPTY_RESPONSE` chez l'utilisateur, non résolu.

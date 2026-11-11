@@ -1,7 +1,7 @@
 # Plan du projet : matching de caractéristiques et pose relative (naturel vs endoscopique)
 
 > Document de référence du projet. À mettre à jour quand une décision change.
-> Dernière mise à jour : 28 octobre 2026. Le plan détaillé du code est dans `docs/plan_code.md`.
+> Dernière mise à jour : 11 novembre 2026. Le plan détaillé du code est dans `docs/plan_code.md`.
 
 ## 0. Comment travailler avec l'utilisateur
 - Répondre en **français** (termes techniques anglais acceptés : matcher, matches, RANSAC...).
@@ -47,21 +47,21 @@ Réglages fixés pour tous : taille d'image, nombre maximal de matches, RANSAC.
 - Résultats par dataset, par méthode et par niveau de difficulté. Si le temps le permet : analyse des zones spéculaires / peu texturées.
 
 ## 6. Données
-Aucune inscription nécessaire d'après les pages officielles (non testé par nous). Pas de « paires toutes faites » : on **fabrique les paires** à partir de séquences avec poses. Plan : environ 300 à 500 paires par dataset, 3 niveaux de difficulté (petit, moyen, grand mouvement).
+Aucune inscription nécessaire d'après les pages officielles (non testé par nous). Pas de « paires toutes faites » : on **fabrique les paires** à partir de séquences avec poses. Fait le 11 nov : **450 paires par dataset**, 150 par niveau (facile, moyen, difficile) ; critères dans `configs/default.yaml` (section `pairs`) et `NOTES.md`.
 
 ### Naturel : ETH3D (13 scènes d'entraînement, DSLR, poses de haute précision)
 - Lien : `https://www.eth3d.net/data/multi_view_training_dslr_undistorted.7z` (archive `.7z` lourde ; images non distordues + calibration au format texte COLMAP). Licence CC BY-NC-SA 4.0.
-- **Problème rencontré :** l'utilisateur a eu `ERR_EMPTY_RESPONSE` depuis `www.eth3d.net` alors que le site répond de notre côté. Pistes : autre réseau ou sans VPN, `eth3d.net` sans `www`, téléchargement scène par scène (à confirmer sur la page « Datasets »), `curl -L -C - -O` / `wget -c` pour reprendre. Les copies Hugging Face trouvées ne sont pas officielles et ne conviennent pas (profondeur seule, ou 49 Go).
+- **Résolu (nov.) :** archive téléchargée, 13 scènes dans `data/raw/eth3d/`. Ancien problème : l'utilisateur avait eu `ERR_EMPTY_RESPONSE` depuis `www.eth3d.net` alors que le site répond de notre côté. Pistes : autre réseau ou sans VPN, `eth3d.net` sans `www`, téléchargement scène par scène (à confirmer sur la page « Datasets »), `curl -L -C - -O` / `wget -c` pour reprendre. Les copies Hugging Face trouvées ne sont pas officielles et ne conviennent pas (profondeur seule, ou 49 Go).
 - Pose relative (COLMAP `images.txt`, monde vers caméra) : `R_rel = R2 @ R1.T`, `t_rel = t2 - R_rel @ t1`.
 - Les images sont très grandes : les réduire (~1000 px de large) **et réduire K dans les mêmes proportions**.
-- Choix des paires : couples aléatoires de la même scène, angle entre les directions de vue d'environ 5° à 30° ; vérifier quelques paires à l'œil.
+- Choix des paires (fait le 11 nov) : couples de la même scène ; niveau = angle entre les directions de vue (5-10°, 10-20°, 20-30°) ; au moins 100 points 3D communs **et** 5 % de recouvrement ; rotation ≤ 40° (exclut les photos prises penchées, ~90° autour de l'axe, qui avantageraient SIFT) ; paires réparties le plus également possible entre scènes (sinon `facade` = 55 %). La scène `terrains` ne donne aucune paire (angles < 5° ou > 60°) : 12 scènes utilisées.
 - Plan B si ETH3D est inaccessible : MegaDepth-1500 (paires, K et poses déjà fournies, mais LoFTR, LightGlue et RoMa y ont été entraînés, donc biais en leur faveur à signaler).
 
 ### Médical principal : C3VD (coloscopie, fantôme en silicone)
 - Page : `https://durr.jhu.edu/C3VD`. Vidéos `.zip` sur Google Drive (0,6 à 11 Go). Licence CC BY-NC-SA 4.0, citer l'article.
 - Vidéos conseillées (~6,5 Go) : `desc_t4_a` (148 images), `trans_t2_a` (194), `trans_t2_c` (235), `trans_t3_a` (250). Calibration : `cfhq190l_omnidirectional_params.zip`.
 - Chaque vidéo : images couleur (seules utilisées) + profondeur, normales, flux, occlusion (inutiles ici) + `pose.txt`.
-- Paire = deux images de la même vidéo. **Décision du 28 oct :** les paires seront choisies d'après le **mouvement réel** (distance en mm, angle), pas d'après un écart k fixe : dans `trans_t2_a`, la caméra ne bouge vraiment qu'entre les images 5 et 67 et reste quasi immobile ensuite (~0,02 mm/image), donc un k fixe donnerait surtout des paires sans translation. Critère exact à fixer à l'étape 3.
+- Paire = deux images de la même vidéo. **Décision du 28 oct :** les paires seront choisies d'après le **mouvement réel** (distance en mm, angle), pas d'après un écart k fixe : dans `trans_t2_a`, la caméra ne bouge vraiment qu'entre les images 5 et 67 et reste quasi immobile ensuite (~0,02 mm/image), donc un k fixe donnerait surtout des paires sans translation. **Critère fixé le 11 nov :** images clés (≥ 0,25 mm ou ≥ 0,5° depuis la précédente gardée), niveau = distance parcourue 1-3 / 3-6 / 6-12 mm, recouvrement ≥ 30 % (calculé avec la profondeur, plus petit des deux sens). Rotations faibles (médiane 2 à 6° selon le niveau) : les niveaux C3VD et ETH3D ne sont pas équivalents, à dire dans le rapport.
 - **Convention de pose :** `pose.txt` contient une ligne par image, 16 nombres séparés par des virgules = matrice 4x4 aplatie **colonne par colonne** (vérifié sur les données et dans le README officiel ; translation aux positions 13 à 15). **Caméra vers monde**, en mm (confirmé par le code de rendu officiel et, sur données réelles, par le test de transfert par la profondeur de l'étape 2b). Pour comparer à `recoverPose` d'OpenCV (caméra 1 vers caméra 2), la vérité terrain est `inv(T2) @ T1` (et non `inv(T1) @ T2`) : **validé le 28 oct** (14,8 px contre 91,9 px d'erreur de transfert). Le test SIFT + estimate.py seul ne tranche pas sur cette vidéo (rotations trop faibles).
 - **Calibration :** modèle omnidirectionnel de **Scaramuzza** (forme MATLAB `fisheyeIntrinsics`) : centre (cx, cy), polynôme z = a0 + a2·ρ² + a3·ρ³ + a4·ρ⁴, matrice de déformation [[e, g], [f, 1]]. Champ de vue ~90° vertical, ~125° horizontal. Pas compatible avec `cv2.omnidir` (modèle de Mei). Le dépôt `DurrLab/C3VD` n'a pas de code de correction de distorsion, mais `render/Render.cu` confirme le modèle. Correction prévue : image pinhole 1024 x 1024 px, 90° de champ, f = 512 px (voir `NOTES.md`).
 - Limite à signaler : c'est un fantôme, pas du vrai tissu.
@@ -87,10 +87,10 @@ Aucune inscription nécessaire d'après les pages officielles (non testé par no
 ## 9. À faire / points ouverts
 1. Vérifier avec l'utilisateur si la proposition du 10 octobre a été rendue et validée par un instructeur ; sinon contacter un instructeur.
 2. Mettre à jour la proposition : convention de pose `inv(T2) @ T1`, calibration omnidirectionnelle de C3VD, EndoSLAM si retenu.
-3. Résoudre le téléchargement d'ETH3D.
-4. Télécharger C3VD et vérifier format des poses et calibration ; vérifier EndoSLAM.
+3. ~~Résoudre le téléchargement d'ETH3D.~~ Fait.
+4. ~~Télécharger C3VD et vérifier format des poses et calibration~~ (fait, 4 vidéos) ; vérifier EndoSLAM.
 5. Écrire et tester le code en suivant les étapes 0 à 8 de `docs/plan_code.md` (section 9).
-6. Vérifier les 9 références et le nombre de paires annoncé (300 à 500 = estimation).
+6. Vérifier les 9 références ; nombre de paires final = 450 par dataset (à reporter dans la proposition / le rapport).
 7. Préparer la présentation (10 min) : message clé = AUC@10°, taux d'échec, écart de domaine ; puis le rapport (15 pages max, 8 décembre).
 8. Confirmer quelle machine (GPU) fait tourner les expériences.
 

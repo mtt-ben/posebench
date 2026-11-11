@@ -1,12 +1,13 @@
 # Que contient `results/` ?
 
 Aide-mémoire : ce qu'est chaque fichier, comment le lire, comment le refaire.
-Mis à jour le 28 octobre 2026 (fin de l'étape 2b).
+Mis à jour le 11 novembre 2026 (étape 3 : paires).
 
 | Dossier | Contenu | Versionné sur git ? |
 |---|---|---|
 | `figures/checks/` | Figures de **contrôle** (vérifier que le code et les données sont justes). Pas des résultats du projet. | Non : on les refait avec les commandes ci-dessous |
 | `matches/` (plus tard) | Matches sauvegardés par méthode (étape 4) | Non (trop lourd) |
+| `figures/pairs_histograms.png` | Répartition des paires par niveau (étape 3), utilisable dans le rapport | Oui |
 | `poses.csv`, `tables/`, `figures/` (plus tard) | Les vrais résultats du benchmark (étapes 5-6) | Oui |
 
 ---
@@ -87,3 +88,42 @@ Les lignes épipolaires se croisent toutes au milieu de l'image : la caméra rec
 
 La correction de distorsion et la convention `inv(T2) @ T1` sont validées ; SIFT est faible sur C3VD ;
 la précision de la vérité terrain C3VD (quelques pixels ?) reste à garder en tête.
+
+---
+
+## Paires de test (étape 3) et contrôle ETH3D
+
+### Pour tout refaire
+
+```bash
+conda activate posebench
+python scripts/01b_undistort_c3vd.py   # images C3VD corrigées (si pas déjà fait)
+python scripts/checks/eth3d_check.py   # reprojection des points 3D ETH3D -> eth3d_reprojection_*.png
+python scripts/01_make_pairs.py        # data/pairs/eth3d.csv, c3vd.csv + figures ci-dessous (~20 s)
+```
+
+### Vocabulaire
+
+- **Angle de visée** (ETH3D) : angle entre les directions dans lesquelles regardent les deux caméras.
+  C'est lui qui fixe le niveau : facile 5-10°, moyen 10-20°, difficile 20-30°.
+- **Distance parcourue** (C3VD) : déplacement de la caméra entre les deux images, en mm. Niveau : facile
+  1-3 mm, moyen 3-6 mm, difficile 6-12 mm.
+- **Rotation** : angle total dont la caméra a tourné (inclut la rotation autour de l'axe de visée).
+- **Recouvrement** : part de la scène vue par les deux images. ETH3D : part des points 3D COLMAP communs ;
+  C3VD : calculé avec la carte de profondeur. Les deux mesures ne se comparent pas directement.
+- **Image clé** (C3VD) : on saute les images où la caméra n'a presque pas bougé (sinon doublons).
+
+### Figures
+
+| Fichier | Ce qu'on voit | Ce qui doit être vrai |
+|---|---|---|
+| `checks/eth3d_reprojection_courtyard.png`, `_office.png` | À droite, les points 3D de COLMAP reprojetés dans l'image réduite à 1024 px avec K réduit (couleur = profondeur) | Les points tombent sur des détails (briques, fenêtres, objets), pas à côté. Chiffres : écart médian 0,12 et 0,19 px |
+| `pairs_histograms.png` | En haut, la mesure qui fixe le niveau ; en bas, la rotation réelle des paires. Couleurs : clair = facile, foncé = difficile | En haut, les 3 couleurs ne se chevauchent pas ; ETH3D bas : rien au-dessus de 40° |
+| `checks/pairs_<dataset>_<niveau>.png` | 10 paires tirées au hasard par niveau, avec leurs chiffres (vue, rot, dist, recouv) | Les deux images montrent la même zone ; la difficulté augmente avec le niveau |
+
+### À retenir
+
+- C3VD tourne très peu (rotation médiane 2 à 6° selon le niveau, contre 8 à 25° sur ETH3D) : la difficulté
+  C3VD vient surtout de l'avancée dans le côlon. Les niveaux des deux datasets ne sont pas équivalents.
+- ETH3D : l'angle de visée ne dit pas tout (une paire « facile » à 8° peut avoir un grand déplacement et
+  peu de recouvrement).

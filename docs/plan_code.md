@@ -1,6 +1,6 @@
 # Plan du code : matching et pose relative (naturel vs endoscopique)
 
-> Version pour Claude Code, à placer dans `docs/plan_code.md`. Dernière mise à jour : 28 octobre 2026.
+> Version pour Claude Code, à placer dans `docs/plan_code.md`. Dernière mise à jour : 11 novembre 2026.
 > Contexte scientifique et décisions : `docs/plan_projet.md`.
 
 ## 1. Vue d'ensemble
@@ -86,7 +86,7 @@ Chaque module a une seule responsabilité et un test qui prouve qu'il marche. Le
 | `datasets/eth3d.py` | Lire images, K, poses COLMAP | dossier scène → liste d'images avec K, R, t | Quaternion COLMAP (w, x, y, z) ; réduire K avec l'image | Reprojeter les points 3D de COLMAP sur 2 images et regarder |
 | `datasets/c3vd.py` | Lire `pose.txt` et les images couleur | dossier vidéo → liste d'images avec pose 4x4 | Format exact du fichier à confirmer au téléchargement | Nombre de poses = nombre d'images |
 | `c3vd_undistort.py` | Corriger la distorsion fisheye, produire un K pinhole | image brute + paramètres → image corrigée + K | Modèle omnidirectionnel (probablement de type Scaramuzza, à vérifier) ; choix du champ de vue conservé | Paires faciles : SIFT doit donner une erreur faible ; inspection visuelle |
-| `pairs.py` | Fabriquer les paires par difficulté | images + poses → CSV (img1, img2, niveau) | ETH3D : angle de vue 5–30° ; C3VD : écart k = 5 / 15 / 30 ; graine aléatoire fixe | Histogramme des angles par niveau |
+| `pairs.py` | Fabriquer les paires par difficulté | images + poses → CSV (img1, img2, niveau) | ETH3D : angle de vue 5–30°, recouvrement, rotation ≤ 40°, équilibre entre scènes ; C3VD : distance parcourue 1–12 mm entre images clés, recouvrement par la profondeur (pas d'écart k fixe, décision du 28 oct) ; graine fixe | Histogramme des angles par niveau |
 | `matchers/*.py` | Une classe par méthode, même interface | 2 images → points (N×2, N×2) + scores | Même taille d'image, même plafond de matches ; RoMa : sous-échantillonnage | Même paire, 4 méthodes, dessin des matches |
 | `cache.py` | Ne jamais recalculer un matching | clé (méthode, paire) → fichier `.npz` | Inclure les réglages dans la clé pour éviter les vieux résultats | Relancer = instantané |
 | `estimate.py` | Matrice essentielle + RANSAC + `recoverPose` | points + K → R, t, nb inliers, ou échec | Normaliser les points par K ; moins de 5 matches = échec | Données synthétiques + bruit + 30 % de faux matches |
@@ -116,8 +116,18 @@ failure:
   error_if_failed: 180     # degrés
 pairs:
   per_level: 150           # x 3 niveaux = 450 paires par dataset
-  eth3d_angle_bins: [[5,10],[10,20],[20,30]]
-  c3vd_frame_gaps: [5, 15, 30]
+  eth3d:                   # (version du 11 nov ; la référence est configs/default.yaml)
+    view_angle_bins: [[5,10],[10,20],[20,30]]
+    min_covisible_points: 100
+    min_overlap: 0.05
+    max_rotation_deg: 40
+    balance_scenes: true
+  c3vd:
+    distance_bins_mm: [[1,3],[3,6],[6,12]]   # remplace l'ancien écart k = 5/15/30
+    keyframe_min_mm: 0.25
+    keyframe_min_deg: 0.5
+    min_overlap: 0.3
+    balance_scenes: false
 metrics:
   auc_thresholds: [5, 10, 20]
 ```
@@ -275,7 +285,7 @@ Avant : ETH3D téléchargé et décompressé dans `data/raw/eth3d/` (ou MegaDept
 quaternion w,x,y,z, monde→caméra) avec réduction de l'image à long_side ET de K.
 Test : reprojeter les points de points3D.txt sur 2 images réduites, sauvegarder l'image.
 Puis pairs.py et scripts/01_make_pairs.py pour les deux datasets,
-selon configs/default.yaml (angles pour ETH3D, écarts k pour C3VD, graine fixe).
+selon configs/default.yaml (angles pour ETH3D, distance parcourue pour C3VD, graine fixe).
 Sauvegarde un histogramme des angles par niveau et une planche de 10 paires par niveau.
 
 Fini quand : data/pairs/eth3d.csv et data/pairs/c3vd.csv existent

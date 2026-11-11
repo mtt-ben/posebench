@@ -71,3 +71,37 @@ def scale_intrinsics(K, scale_x, scale_y=None):
     K_new[0, :] *= scale_x  # fx, (skew), cx
     K_new[1, :] *= scale_y  # fy, cy
     return K_new
+
+
+def quaternion_to_rotation(qw, qx, qy, qz):
+    """Matrice de rotation 3x3 à partir d'un quaternion (w, x, y, z), ordre utilisé par COLMAP.
+
+    Le quaternion est normalisé d'abord (les fichiers texte sont arrondis).
+    """
+    q = np.array([qw, qx, qy, qz], float)
+    w, x, y, z = q / np.linalg.norm(q)
+    return np.array([
+        [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+        [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+        [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
+    ])
+
+
+def angle_between_deg(v1, v2):
+    """Angle (degrés) entre deux vecteurs 3D, de 0 à 180."""
+    v1, v2 = np.asarray(v1, float).reshape(3), np.asarray(v2, float).reshape(3)
+    cos_angle = np.dot(v1, v2) / (np.linalg.norm(v1) * np.linalg.norm(v2))
+    return float(np.degrees(np.arccos(np.clip(cos_angle, -1.0, 1.0))))
+
+
+def viewing_direction_world_to_cam(R):
+    """Direction de visée (axe optique +z) dans le repère du monde, pour une pose monde -> caméra.
+
+    X_cam = R @ X_monde + t, donc l'axe z de la caméra vaut R.T @ (0, 0, 1) = 3e ligne de R.
+    """
+    return np.asarray(R, float)[2, :].copy()
+
+
+def viewing_direction_cam_to_world(T):
+    """Direction de visée (axe optique +z) dans le repère du monde, pour une matrice caméra -> monde."""
+    return np.asarray(T, float)[:3, 2].copy()
