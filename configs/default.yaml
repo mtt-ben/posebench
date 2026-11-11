@@ -7,8 +7,16 @@ matching:
   max_matches: 2048        # plafond identique pour tous
   sift_ratio: 0.8          # test de Lowe pour SIFT
   sift_nfeatures: 0        # nombre max de points SIFT par image (0 = pas de limite, réglage OpenCV par défaut)
+  device: auto             # auto = GPU (cuda) s'il existe, sinon cpu
+  # SuperPoint + LightGlue (valeurs par défaut du paquet lightglue, sauf le nombre de points)
+  sp_max_keypoints: 2048           # points SuperPoint par image (réglage habituel de l'article LightGlue)
+  sp_detection_threshold: 0.0005
+  lightglue_filter_threshold: 0.1  # confiance minimale d'un match LightGlue
   loftr_weights: outdoor   # même jeu de poids sur les 2 datasets
   roma_weights: outdoor
+  roma_coarse_res: 560     # RoMa redimensionne en carré (valeurs par défaut de romatch)
+  roma_upsample_res: 864
+  roma_custom_corr: false  # extension compilée 'local_corr' non installée -> calcul équivalent en PyTorch pur (plus lent)
 ransac:
   method: USAC_MAGSAC
   threshold_px: 1.0

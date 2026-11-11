@@ -42,6 +42,17 @@ class Matcher(ABC):
     def _match(self, img1, img2):
         """Renvoie (pts1, pts2, scores) sans plafond ; score plus grand = match plus sûr."""
 
+    # Pour mesurer temps et mémoire GPU de la même façon pour tous (redéfini par TorchMatcher)
+    def reset_peak_memory(self):
+        pass
+
+    def synchronize(self):
+        """Attend la fin des calculs (GPU asynchrone) : à appeler avant d'arrêter le chronomètre."""
+
+    def peak_memory_mb(self):
+        """Pic de mémoire GPU depuis reset_peak_memory (Mo) ; NaN pour une méthode sans GPU."""
+        return float("nan")
+
     def match(self, img1, img2):
         """Matches entre deux images : dictionnaire pts1 (N, 2), pts2 (N, 2), scores (N,)."""
         pts1, pts2, scores = self._match(img1, img2)

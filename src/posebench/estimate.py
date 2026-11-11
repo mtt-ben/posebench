@@ -75,4 +75,5 @@ def evaluate_matches(matches, gt, cfg):
         "err_R_deg": float(err_R), "err_t_deg": float(err_t),
         "pose_error_deg": pose_error_deg(err_R, err_t, res["success"], failed),
         "match_time_s": float(matches.get("time_s", float("nan"))),
+        "gpu_mem_mb": float(matches.get("gpu_mem_mb", float("nan"))),
     }

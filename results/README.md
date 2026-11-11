@@ -1,14 +1,14 @@
 # Que contient `results/` ?
 
 Aide-mémoire : ce qu'est chaque fichier, comment le lire, comment le refaire.
-Mis à jour le 11 novembre 2026 (étape 3 : paires).
+Mis à jour le 11 novembre 2026 (étape 4 : matchers).
 
 | Dossier | Contenu | Versionné sur git ? |
 |---|---|---|
 | `figures/checks/` | Figures de **contrôle** (vérifier que le code et les données sont justes). Pas des résultats du projet. | Non : on les refait avec les commandes ci-dessous |
-| `matches/` (plus tard) | Matches sauvegardés par méthode (étape 4) | Non (trop lourd) |
+| `matches/` | Matches sauvegardés : un dossier par méthode + empreinte des réglages (`settings.json` dedans) | Non (trop lourd) |
 | `figures/pairs_histograms.png` | Répartition des paires par niveau (étape 3), utilisable dans le rapport | Oui |
-| `poses.csv`, `tables/`, `figures/` (plus tard) | Les vrais résultats du benchmark (étapes 5-6) | Oui |
+| `poses.csv`, `tables/` | Résultats du benchmark. **Pour l'instant : essai sur 5 paires par niveau** (étape 4) ; les vrais résultats viendront à l'étape 5 | Oui |
 
 ---
 
@@ -127,3 +127,40 @@ python scripts/01_make_pairs.py        # data/pairs/eth3d.csv, c3vd.csv + figure
   C3VD vient surtout de l'avancée dans le côlon. Les niveaux des deux datasets ne sont pas équivalents.
 - ETH3D : l'angle de visée ne dit pas tout (une paire « facile » à 8° peut avoir un grand déplacement et
   peu de recouvrement).
+
+---
+
+## Matchers (étape 4) : contrôles et premier tableau
+
+### Pour tout refaire
+
+```bash
+conda activate posebench
+python scripts/checks/matchers_check.py          # contrôle des 4 méthodes + dessins (~1 min ; télécharge les poids la 1re fois)
+python scripts/02_run_matchers.py --per-level 5  # matches en cache (relancer = instantané)
+python scripts/03_estimate.py --per-level 5      # -> results/poses.csv
+python scripts/04_metrics.py                     # -> results/tables/metrics.csv et domain_gap.csv
+```
+
+### Vocabulaire
+
+- **Test de convention** : on déforme une image par une transformation connue (rotation + réduction, ou
+  réduction de moitié) ; chaque match devrait tomber là où la transformation envoie le point. « Décalage
+  médian » = erreur systématique ; elle révélerait une mauvaise façon de compter les pixels.
+- **Compatible avec la vraie pose** : le point de l'image 2 est à moins de 3 px de la ligne épipolaire
+  calculée avec la vérité terrain (vert sur les dessins, rouge sinon).
+- **Temps** : matching seul (sans lecture des images), après que le GPU a fini. **Mémoire GPU** : pic
+  pendant le matching d'une paire.
+- **Écart de domaine** : AUC@10 C3VD − AUC@10 ETH3D, en points de % (négatif = la méthode perd en endoscopie).
+
+### Figures
+
+| Fichier | Ce qu'on voit | Ce qui doit être vrai |
+|---|---|---|
+| `checks/matches_<méthode>_<dataset>.png` | 300 matches tirés au hasard sur une paire de niveau moyen ; vert = compatible avec la vraie pose, rouge = non | ETH3D : presque tout vert. C3VD : ~40-50 % de vert pour toutes les méthodes, alors que les rouges ont souvent l'air justes : signe probable d'une vérité terrain C3VD précise à quelques px seulement (à vérifier, voir `NOTES.md`) |
+
+### À retenir (essai sur 5 paires par niveau, à confirmer à l'étape 5)
+
+- ETH3D : RoMa > SuperPoint+LightGlue ≈ LoFTR > SIFT, l'ordre attendu.
+- C3VD : les 3 méthodes profondes restent autour de 74-77 % d'AUC@10 ; SIFT tombe à 27 %.
+- Petits décalages sous-pixel dans LoFTR, SuperPoint et SIFT (≤ 0,5 px) : non corrigés, effet ≤ 0,08° sur la pose.

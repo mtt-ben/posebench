@@ -1,7 +1,7 @@
 """Étape 4 : calcule les métriques à partir de results/poses.csv -> results/tables/.
 
 - metrics.csv : par méthode x dataset x niveau (et « all » = tous niveaux) : AUC@5/10/20,
-  erreur de pose médiane, taux d'échec, nombre de matches et d'inliers médians, temps médian ;
+  erreur de pose médiane, taux d'échec, nombre de matches et d'inliers médians, temps et mémoire GPU médians ;
 - domain_gap.csv : par méthode, AUC@10 C3VD moins AUC@10 ETH3D (tous niveaux ; négatif = dégradation).
 
 Usage : python scripts/04_metrics.py
@@ -19,7 +19,7 @@ def group_summary(df, thresholds):
     s = summarize(df["pose_error_deg"], df["success"], thresholds)
     s.update(median_err_R=df["err_R_deg"].median(), median_err_t=df["err_t_deg"].median(),
              median_matches=df["n_matches"].median(), median_inliers=df["n_inliers"].median(),
-             median_time_s=df["match_time_s"].median())
+             median_time_s=df["match_time_s"].median(), median_gpu_mem_mb=df["gpu_mem_mb"].median())
     return s
 
 

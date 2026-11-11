@@ -326,6 +326,10 @@ et l'ordre sur ETH3D est plausible.
 
 ### Étape 5 · Runs complets
 
+Avant (ajouté le 11 nov, voir `NOTES.md`, « Reste ») : mesurer la précision de la vérité terrain C3VD
+avec les matches RoMa et le transfert par la profondeur, sur les 4 vidéos (valide aussi la convention
+`inv(T2) @ T1` sur chaque vidéo) ; vérifier la reproductibilité en forçant le recalcul de quelques paires.
+
 ```text
 Étape 5. On fige les réglages : relis configs/default.yaml avec moi et
 propose les éventuels ajustements à partir des essais sur 50 paires

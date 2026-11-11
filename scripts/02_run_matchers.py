@@ -2,6 +2,8 @@
 
 Pour chaque méthode et chaque paire : charge les deux images (src/posebench/loading.py, identique
 pour toutes les méthodes), lance le matcher, sauvegarde pts1, pts2, scores et le temps en .npz.
+Temps mesuré après synchronisation du GPU ; pic de mémoire GPU enregistré pour chaque paire.
+La toute première paire d'une méthode inclut des initialisations (comparer les médianes).
 Une paire déjà en cache (mêmes réglages) est sautée : relancer le script ne refait rien, et un
 run interrompu reprend là où il s'était arrêté.
 
@@ -45,10 +47,13 @@ def main():
                     n_skipped += 1
                     continue
                 data = load_pair(row, cfg)
+                matcher.reset_peak_memory()
+                matcher.synchronize()
                 t0 = time.perf_counter()
                 result = matcher.match(data["img1"], data["img2"])
+                matcher.synchronize()  # GPU : attendre la vraie fin du calcul avant d'arrêter le chrono
                 dt = time.perf_counter() - t0  # temps du matching seul (sans lecture des images)
-                cache.save(row["pair_id"], result, dt)
+                cache.save(row["pair_id"], result, dt, matcher.peak_memory_mb())
                 n_done += 1
                 match_time += dt
             mean = f", matching moyen {match_time / n_done:.3f} s/paire" if n_done else ""

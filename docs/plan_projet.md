@@ -27,7 +27,7 @@ Les matchers par apprentissage profond, entraînés sur des photos naturelles, g
 | LoFTR | Kornia |
 | RoMa (dense) | paquet `romatch` |
 
-Option : ORB comme baseline faible. Aucun entraînement : on réutilise les poids pré-entraînés (téléchargés automatiquement, sans compte, d'après ce que l'on sait ; seul LightGlue a été vérifié).
+Option : ORB comme baseline faible. Aucun entraînement : on réutilise les poids pré-entraînés (téléchargés automatiquement, sans compte : **vérifié le 11 nov** pour SuperPoint, LightGlue, LoFTR outdoor, RoMa outdoor et DINOv2, 1,7 Go en tout).
 
 ## 4. Pipeline (identique pour toutes les méthodes, seule l'étape 2 change)
 1. Paire d'images + matrice caméra K.

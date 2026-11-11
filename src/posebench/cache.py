@@ -30,8 +30,8 @@ class MatchCache:
     def exists(self, pair_id):
         return self.path(pair_id).exists()
 
-    def save(self, pair_id, result, time_s):
-        """Sauvegarde pts1, pts2, scores et le temps de matching (secondes)."""
+    def save(self, pair_id, result, time_s, gpu_mem_mb=float("nan")):
+        """Sauvegarde pts1, pts2, scores, le temps de matching (s) et le pic de mémoire GPU (Mo)."""
         path = self.path(pair_id)
         path.parent.mkdir(parents=True, exist_ok=True)
         settings_file = self.dir / "settings.json"
@@ -39,10 +39,12 @@ class MatchCache:
             settings_file.write_text(json.dumps(self.settings, indent=2, sort_keys=True), encoding="utf-8")
         # écriture dans un fichier temporaire puis renommage : un arrêt brutal ne laisse pas de fichier à moitié écrit
         tmp = path.with_suffix(".tmp.npz")
-        np.savez(tmp, pts1=result["pts1"], pts2=result["pts2"], scores=result["scores"], time_s=time_s)
+        np.savez(tmp, pts1=result["pts1"], pts2=result["pts2"], scores=result["scores"], time_s=time_s,
+                 gpu_mem_mb=gpu_mem_mb)
         tmp.replace(path)
 
     def load(self, pair_id):
         with np.load(self.path(pair_id)) as data:
             return {"pts1": data["pts1"], "pts2": data["pts2"], "scores": data["scores"],
-                    "time_s": float(data["time_s"])}
+                    "time_s": float(data["time_s"]),
+                    "gpu_mem_mb": float(data["gpu_mem_mb"]) if "gpu_mem_mb" in data else float("nan")}

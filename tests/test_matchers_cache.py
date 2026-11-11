@@ -99,7 +99,7 @@ def test_evaluate_matches_is_reproducible(scene, config):
     pts2[:150] = rng.uniform([0, 0], [1024, 768], (150, 2))     # 30 % de faux matches : RANSAC compte
     R_gt, t_gt = relative_pose_from_world_to_cam(scene["R1"], scene["t1"], scene["R2"], scene["t2"])
     gt = {"K1": scene["K"], "K2": scene["K"], "R_gt": R_gt, "t_gt": t_gt}
-    m = {"pts1": scene["pts1"], "pts2": pts2, "time_s": 0.0}
+    m = {"pts1": scene["pts1"], "pts2": pts2, "time_s": 0.0, "gpu_mem_mb": 0.0}  # (NaN != NaN)
     a = evaluate_matches(m, gt, config)
     cv2.setRNGSeed(12345)  # un autre appel aléatoire entre les deux ne doit rien changer
     b = evaluate_matches(m, gt, config)

@@ -1,2 +1,5 @@
 method,auc@10_eth3d,auc@10_c3vd,domain_gap_auc@10
+loftr,0.8318,0.7353,-0.0965
+roma,0.9481,0.7719,-0.1762
 sift,0.5425,0.2677,-0.2748
+sp_lightglue,0.8406,0.7399,-0.1007

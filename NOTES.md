@@ -76,6 +76,26 @@
     planches `results/figures/checks/pairs_*.png` ; mode d'emploi dans `results/README.md`.
   - **43 tests passent** (nouveaux : `test_eth3d.py` dont 1 sur données réelles, `test_pairs.py`, 3 dans
     `test_geometry.py`).
+- 11 nov 2026 (étape 4a) : chaîne complète avec SIFT. `matchers/base.py` (interface commune, plafond
+  max_matches = meilleurs scores), `matchers/sift.py`, `cache.py` (.npz par paire ; dossier = méthode +
+  empreinte des réglages), `loading.py` (images + K + vérité terrain d'une paire, le même pour tous),
+  `estimate.evaluate_matches` (graine RANSAC par paire, échec = 180°), scripts `02` (cache, reprise),
+  `03` (`results/poses.csv`), `04` (`results/tables/metrics.csv`, `domain_gap.csv`). Relancer 02 :
+  0,0 s ; relancer 03 : `poses.csv` identique à l'octet près. `c3vd_check.py` utilise le SIFT du
+  benchmark (mêmes chiffres qu'en 2b).
+- 11 nov 2026 (étape 4b) : `matchers/sp_lightglue.py`, `loftr.py`, `roma.py`, `torch_base.py`
+  (GPU, temps après synchronisation, pic de mémoire GPU par paire). Poids téléchargés sans compte
+  (SuperPoint, LightGlue, LoFTR outdoor, RoMa outdoor, DINOv2 ; 1,7 Go dans `~/.cache/torch/hub`).
+  `scripts/checks/matchers_check.py` : test de convention (transformation connue), 1 paire par dataset,
+  temps, mémoire, dessins `results/figures/checks/matches_*.png`. `tests/test_deep_matchers.py` :
+  3 tests (sautés sans GPU / poids / données) ; **53 tests passent**.
+  - Résultat provisoire, 5 paires par niveau (15 par dataset) — AUC@10 ETH3D / C3VD / écart :
+    RoMa 94,8 / 77,2 / −17,6 ; SP+LightGlue 84,1 / 74,0 / −10,1 ; LoFTR 83,2 / 73,5 / −9,7 ;
+    SIFT 54,3 / 26,8 / −27,5. Ordre ETH3D plausible (RoMa > SP+LG ≈ LoFTR > SIFT). Aucun échec.
+    Les méthodes profondes estiment bien la translation sur C3VD (~2°) : le 18° de SIFT vient surtout
+    de son faible nombre d'inliers (~8).
+  - Temps / mémoire GPU (RTX 4060 Laptop) : SP+LG 0,09 s / 0,6 Go ; LoFTR 0,4-0,5 s / 2,2-3,2 Go ;
+    RoMa 1,0 s / 4,4 Go ; SIFT 0,15 s (CPU).
 
 ## Reste
 - Étape 0 : créer le dépôt GitHub et pousser (reporté volontairement).
@@ -83,9 +103,24 @@
   `results/README.md`) pour valider à l'œil.
 - Étape 3 : l'utilisateur doit regarder les planches de paires (`results/figures/checks/pairs_*.png`).
   Claude a regardé ETH3D facile/difficile et C3VD difficile, pas les niveaux moyens ni C3VD facile.
-- **Prochaine étape : 4a** (chaîne complète avec SIFT : `matchers/base.py`, `sift.py`, `cache.py`,
-  scripts 02-04). ETH3D : les images sont réduites à la volée (~0,2 s/image) ; envisager un cache
-  d'images réduites si c'est trop lent à l'étape 5.
+- Étape 4b : l'utilisateur doit regarder les dessins de matches (`results/figures/checks/matches_*.png`).
+  Claude a regardé RoMa / C3VD et SP+LightGlue / ETH3D seulement.
+- **Prochaine étape : 5** (runs complets). **Avant les runs complets (recommandation du 11 nov) :**
+  1. **Précision de la vérité terrain C3VD** (le point le plus important, pas couvert par le plan) :
+     toutes les méthodes plafonnent à 37-48 % de matches à < 3 px de leur ligne épipolaire sur C3VD
+     (contre 84-100 % sur ETH3D), et les matches RoMa « rouges » suivent visuellement le même mouvement
+     que les verts. Mesurer l'erreur des matches **RoMa** (le plus précis) avec le transfert par la
+     profondeur (outils de `scripts/checks/c3vd_check.py`) sur les 4 vidéos : si les bons matches tombent
+     à quelques px, la vérité terrain n'est précise qu'à quelques px -> l'AUC@5° C3VD mesure en partie ce
+     bruit ; le dire dans le rapport (et peut-être mettre l'AUC@10 en avant pour C3VD).
+  2. Même test de transfert = validation de la convention `inv(T2) @ T1` sur les 3 autres vidéos.
+  3. **Reproductibilité** (section 7 du plan) : recalculer quelques paires en forçant le calcul (le
+     cache empêche de recalculer en relançant 02) et comparer `poses.csv`. Déjà vérifié : même calcul
+     relancé dans le même programme = mêmes matches à 0,01 px (tests pytest).
+  4. Essais sur 50 paires par niveau, puis figer la config (prévu par le plan).
+- ETH3D : les images sont réduites à la volée (~0,2 s/image) ; envisager un cache d'images réduites si
+  c'est trop lent à l'étape 5. Durée estimée des runs complets (900 paires) : RoMa ~15 min, LoFTR ~7 min,
+  SP+LG et SIFT ~3 min chacun, plus la lecture des images.
 - **Option (additionnel) : C3VDv2** pour élargir le jeu médical (même endoscope, 169 vidéos avec vérité
   terrain, 2 formes de côlon, paires propre / débris v2-v3 à trajectoire identique). Détails, liens et
   points à vérifier (pose annoncée **ligne par ligne**, nouveau fichier de calibration) dans
@@ -128,6 +163,28 @@
     au dépôt ; ETH3D = JPEG bruts, C3VD = images corrigées), level, view_angle_deg, rotation_deg,
     baseline (mm pour C3VD, unités COLMAP pour ETH3D), overlap, n_covisible.
 
+- 11 nov (étape 4) : identifiant de paire `dataset/scène/image1_image2` ; cache
+  `results/matches/<méthode>-<empreinte des réglages>/` (changer un réglage = nouveau dossier).
+  Temps = matching seul (sans lecture des images), après synchronisation du GPU.
+- 11 nov (étape 4b) : différences entre méthodes, gardées volontairement (= implémentations officielles) :
+  - couleur : SIFT, SuperPoint, LoFTR en niveaux de gris ; **RoMa en couleur** ;
+  - taille : toutes reçoivent la même image (plus grand côté 1024 px) ; **LoFTR** : coupe ≤ 7 px en bas /
+    à droite (multiples de 8 ; ETH3D 1024 x 682 -> 1024 x 680), sans redimensionner ; **RoMa** redimensionne
+    en interne en carré (560 puis 864 px) sans garder les proportions, coordonnées ramenées à l'image
+    d'origine ; réduction interne de SuperPoint désactivée (`resize=None`) ;
+  - choix des matches sous le plafond 2048 : LoFTR = les plus confiants ; RoMa = `model.sample` officiel
+    (tirage pondéré par la confiance, réparti dans l'image ; graine fixe) ; SIFT et SP+LG restent sous le
+    plafond (40-400 et 200-1000 matches) ;
+  - réglages SP+LG : 2048 points par image, seuils par défaut du paquet ; LoFTR et RoMa : poids outdoor ;
+  - RoMa : extension compilée `local_corr` absente -> version PyTorch pur du même calcul
+    (`roma_custom_corr: false`, comme romatch sur Windows / macOS) : ~1 s par paire ;
+  - RoMa : coordonnées converties de « coin du pixel » vers « centre du pixel » (−0,5 px), vérifié.
+- 11 nov (étape 4b) : **décalages sous-pixel des implémentations officielles non corrigés.** Le test de
+  convention « échelle 0,5 » mesure un décalage de convention de pixels présent dans les deux images :
+  LoFTR ≈ +0,5 px (x et y), SuperPoint ≈ −0,5 px (x seulement), SIFT ≈ +0,25 px, RoMa ≈ 0. Effet simulé sur
+  la pose (scène synthétique, mouvement latéral ou vers l'avant) : ≤ 0,003° en rotation, ≤ 0,08° en
+  translation, négligeable devant les seuils d'AUC (5°). On garde les méthodes telles que fournies.
+
 ## Problèmes ouverts
 - Niveaux non équivalents entre datasets : C3VD tourne peu (rotation médiane 2-6°) contre 8-25° pour
   ETH3D ; la difficulté C3VD vient surtout de l'avancée dans le côlon. À dire dans le rapport ; l'écart
@@ -141,8 +198,9 @@
 - Disque : 60 Go libres le 11 nov (C3VD 18 Go + ETH3D 5,6 Go décompressés). Les archives d'origine sont
   encore dans `~/Downloads` (à supprimer ou non : choix de l'utilisateur).
 - C3VD : précision de la vérité terrain inconnue : les bons matches SIFT tombent à 1-5 px du point
-  prédit, pas à < 1 px (vient-elle de la pose GT, de la profondeur, de SIFT ?). Si la GT n'est
-  précise qu'à quelques pixels, l'AUC@5° sera bruitée sur C3VD : à signaler dans le rapport.
+  prédit, pas à < 1 px (vient-elle de la pose GT, de la profondeur, de SIFT ?). Renforcé à l'étape 4b :
+  les 4 méthodes plafonnent à 37-48 % de matches compatibles avec la vraie pose sur C3VD. Si la GT n'est
+  précise qu'à quelques pixels, l'AUC@5° sera bruitée sur C3VD. Test prévu avant l'étape 5 (voir « Reste »).
 - C3VD : mouvement surtout le long de l'axe de visée (épipole au centre de l'image) : la direction de
   translation y est difficile à estimer pour toutes les méthodes. À garder en tête pour l'analyse.
 - C3VD : unités mm seulement probables (cohérent : profondeur en mm donne un bon transfert). Profil de
@@ -151,14 +209,17 @@
   médiane de la scène : 15 à 20 mm.
 - Seuil RANSAC 1 px peut-être strict : en synthétique avec 1 px de bruit, 209 / 350 vrais matches
   gardés (pose quand même bonne). À revoir à l'étape 5 (essais sur 50 paires).
-- Non testé : le cas « plusieurs E renvoyées » ; transfert par la profondeur sur les 3 autres vidéos C3VD
-  (convention validée sur `trans_t2_a` seulement) ; aucun matcher sur ETH3D.
-- `scripts/checks/c3vd_check.py` contient une petite fonction SIFT provisoire (`sift_matches`) :
-  la remplacer par `matchers/sift.py` à l'étape 4a pour qu'il n'y ait qu'un seul SIFT.
+- Non testé : le cas « plusieurs E renvoyées » (aucune paire ne l'a déclenché à ce jour) ; transfert par
+  la profondeur sur les 3 autres vidéos C3VD (convention validée sur `trans_t2_a` seulement) ; aucune
+  paire en échec rencontrée sur données réelles (cas « échec = 180° » testé seulement en pytest) ;
+  RoMa avec l'extension compilée `local_corr` (même calcul, non comparé ; à signaler dans le rapport).
+- Tests des réseaux (`tests/test_deep_matchers.py`) : sautés sur une machine sans GPU ou sans poids
+  téléchargés ; ils ne remplacent pas `scripts/checks/matchers_check.py`.
 - Validateur de couleurs des graphiques non lancé (Node absent) : couleurs prises dans une palette
   de référence déjà validée.
 - 3 paquets OpenCV coexistent (opencv-python, -headless, -contrib, tous 5.0.0.93, tirés par
   romatch/albumentations). `cv2.omnidir` présent ; s'il disparaît après une réinstallation :
   `pip install --force-reinstall --no-deps opencv-contrib-python`.
 - Versions exactes des paquets à figer dans `environment.yml` une fois tout validé.
-- Poids des modèles (SuperPoint/LightGlue, LoFTR, RoMa) pas encore téléchargés ni testés.
+- Les messages d'avertissement des paquets (kornia, romatch, TIFF) encombrent la sortie des scripts :
+  sans effet sur les résultats.
