@@ -1,5 +1,5 @@
 # Réglages communs à TOUTES les méthodes (voir docs/plan_code.md, section 5).
-# Points de départ raisonnables, pas encore testés : à figer après les essais sur 50 paires.
+# RÉGLAGES FIGÉS le 11 novembre 2026, après les essais sur 50 paires par niveau (voir NOTES.md) : ne plus y toucher.
 seed: 0
 image:
   long_side: 1024          # on réduit l'image ET K du même facteur

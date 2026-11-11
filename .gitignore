@@ -16,3 +16,6 @@ __pycache__/
 
 # Contrôles visuels (régénérables avec scripts/checks/)
 results/figures/checks/
+
+# Journaux des runs (régénérables)
+results/logs/

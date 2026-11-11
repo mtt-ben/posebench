@@ -28,16 +28,19 @@ def estimate_relative_pose(pts1, pts2, K1, K2, ransac_cfg, min_matches):
     if len(pts1) < min_matches:
         return failure
 
-    # Les deux images peuvent avoir des K différents : on travaille en coordonnées normalisées,
-    # et on convertit le seuil en pixels avec la focale moyenne.
-    n1, n2 = normalize_points(pts1, K1), normalize_points(pts2, K2)
-    mean_focal = np.mean([K1[0, 0], K1[1, 1], K2[0, 0], K2[1, 1]])
-    threshold = ransac_cfg["threshold_px"] / mean_focal
+    # Les deux images peuvent avoir des K différents : on passe en coordonnées normalisées (K retiré),
+    # puis on remultiplie par la focale moyenne. On obtient les points d'une caméra « virtuelle » commune
+    # (focale = focale moyenne, point principal en (0, 0)) : la géométrie est exactement la même, mais les
+    # points et le seuil restent en pixels. C'est nécessaire : USAC_MAGSAC d'OpenCV a des constantes internes
+    # prévues pour des pixels et marche moins bien sur des coordonnées normalisées (essais du 11 nov, NOTES.md).
+    mean_focal = float(np.mean([K1[0, 0], K1[1, 1], K2[0, 0], K2[1, 1]]))
+    v1, v2 = normalize_points(pts1, K1) * mean_focal, normalize_points(pts2, K2) * mean_focal
+    K_virtual = np.diag([mean_focal, mean_focal, 1.0])
 
     method = getattr(cv2, ransac_cfg["method"])
     E, mask = cv2.findEssentialMat(
-        n1, n2, np.eye(3), method=method,
-        prob=ransac_cfg["confidence"], threshold=threshold,
+        v1, v2, K_virtual, method=method,
+        prob=ransac_cfg["confidence"], threshold=ransac_cfg["threshold_px"],
         maxIters=ransac_cfg["max_iters"],
     )
     if E is None or mask is None:
@@ -47,7 +50,7 @@ def estimate_relative_pose(pts1, pts2, K1, K2, ransac_cfg, min_matches):
     # on garde celle qui a le plus de points devant les deux caméras.
     best = failure
     for i in range(0, E.shape[0] - 2, 3):
-        n_good, R, t, _ = cv2.recoverPose(E[i:i + 3], n1, n2, np.eye(3), mask=mask.copy())
+        n_good, R, t, _ = cv2.recoverPose(E[i:i + 3], v1, v2, K_virtual, mask=mask.copy())
         if n_good > best["n_inliers"]:
             best = {"success": True, "R": R, "t": t.ravel() / np.linalg.norm(t), "n_inliers": int(n_good)}
     return best
