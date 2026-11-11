@@ -3,6 +3,9 @@
 import cv2
 import numpy as np
 
+from posebench.geometry import rotation_error_deg, translation_error_deg
+from posebench.metrics import pose_error_deg
+
 
 def normalize_points(pts, K):
     """Passe des pixels aux coordonnées normalisées (caméra idéale de focale 1) : K^-1 @ [u, v, 1]."""
@@ -48,3 +51,28 @@ def estimate_relative_pose(pts1, pts2, K1, K2, ransac_cfg, min_matches):
         if n_good > best["n_inliers"]:
             best = {"success": True, "R": R, "t": t.ravel() / np.linalg.norm(t), "n_inliers": int(n_good)}
     return best
+
+
+def evaluate_matches(matches, gt, cfg):
+    """Pose estimée à partir des matches d'une paire, comparée à la vérité terrain.
+
+    matches : pts1, pts2 (pixels), time_s ; gt : K1, K2, R_gt, t_gt (convention recoverPose).
+    Graine de RANSAC remise à cfg["seed"] avant l'estimation : même résultat quel que soit l'ordre
+    des paires. Échec (trop peu de matches ou pas de pose) : les deux erreurs valent
+    failure.error_if_failed (180°), la paire n'est jamais ignorée.
+    """
+    failed = float(cfg["failure"]["error_if_failed"])
+    cv2.setRNGSeed(int(cfg["seed"]))
+    res = estimate_relative_pose(matches["pts1"], matches["pts2"], gt["K1"], gt["K2"],
+                                 cfg["ransac"], cfg["failure"]["min_matches"])
+    if res["success"]:
+        err_R = rotation_error_deg(res["R"], gt["R_gt"])
+        err_t = translation_error_deg(res["t"], gt["t_gt"])
+    else:
+        err_R = err_t = failed
+    return {
+        "n_matches": int(len(matches["pts1"])), "n_inliers": int(res["n_inliers"]), "success": bool(res["success"]),
+        "err_R_deg": float(err_R), "err_t_deg": float(err_t),
+        "pose_error_deg": pose_error_deg(err_R, err_t, res["success"], failed),
+        "match_time_s": float(matches.get("time_s", float("nan"))),
+    }

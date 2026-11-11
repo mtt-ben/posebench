@@ -12,6 +12,8 @@
 Figures dans results/figures/checks/. Usage : python scripts/checks/c3vd_check.py
 """
 
+import copy
+
 import cv2
 import numpy as np
 
@@ -19,6 +21,7 @@ from posebench.config import REPO_ROOT, load_config
 from posebench.datasets.c3vd import load_video, read_depth_mm  # noqa: F401 (réexporté pour c3vd_error_plots)
 from posebench.datasets.c3vd_undistort import load_omni_calibration, pixel_to_ray, ray_to_pixel
 from posebench.estimate import estimate_relative_pose
+from posebench.matchers.sift import SiftMatcher
 from posebench.geometry import relative_pose_from_cam_to_world, rotation_error_deg, translation_error_deg
 
 # Paramètres de ce contrôle ponctuel (pas des réglages du benchmark)
@@ -32,14 +35,11 @@ OUT_DIR = REPO_ROOT / "results" / "figures" / "checks"
 
 
 def sift_matches(img1, img2, ratio):
-    """Matches SIFT + test de Lowe ; renvoie deux tableaux (N, 2) de pixels."""
-    sift = cv2.SIFT_create()
-    k1, d1 = sift.detectAndCompute(cv2.cvtColor(img1, cv2.COLOR_BGR2GRAY), None)
-    k2, d2 = sift.detectAndCompute(cv2.cvtColor(img2, cv2.COLOR_BGR2GRAY), None)
-    good = [m for m, n in cv2.BFMatcher().knnMatch(d1, d2, k=2) if m.distance < ratio * n.distance]
-    pts1 = np.array([k1[m.queryIdx].pt for m in good]).reshape(-1, 2)
-    pts2 = np.array([k2[m.trainIdx].pt for m in good]).reshape(-1, 2)
-    return pts1, pts2
+    """Matches SIFT (le même matcher que le benchmark, matchers/sift.py) avec un test de Lowe donné."""
+    cfg = copy.deepcopy(load_config())
+    cfg["matching"]["sift_ratio"] = ratio
+    out = SiftMatcher(cfg).match(img1, img2)
+    return out["pts1"], out["pts2"]
 
 
 def transfer_error_px(pts1, pts2, depth1, R, t, calib):

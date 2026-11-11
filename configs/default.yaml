@@ -6,6 +6,7 @@ image:
 matching:
   max_matches: 2048        # plafond identique pour tous
   sift_ratio: 0.8          # test de Lowe pour SIFT
+  sift_nfeatures: 0        # nombre max de points SIFT par image (0 = pas de limite, réglage OpenCV par défaut)
   loftr_weights: outdoor   # même jeu de poids sur les 2 datasets
   roma_weights: outdoor
 ransac:
@@ -45,3 +46,7 @@ c3vd:
   undistort_fov_deg: 90    # champ de vue de l'image pinhole corrigée (carrée, côté = image.long_side)
 eth3d:
   raw_dir: data/raw/eth3d                # une scène par sous-dossier (format COLMAP)
+outputs:
+  matches_dir: results/matches           # cache des matches (.npz), un sous-dossier par méthode + réglages
+  poses_csv: results/poses.csv           # une ligne par (paire, méthode)
+  tables_dir: results/tables
