@@ -118,15 +118,21 @@
      cache empêche de recalculer en relançant 02) et comparer `poses.csv`. Déjà vérifié : même calcul
      relancé dans le même programme = mêmes matches à 0,01 px (tests pytest).
   4. Essais sur 50 paires par niveau, puis figer la config (prévu par le plan).
-- ETH3D : les images sont réduites à la volée (~0,2 s/image) ; envisager un cache d'images réduites si
-  c'est trop lent à l'étape 5. Durée estimée des runs complets (900 paires) : RoMa ~15 min, LoFTR ~7 min,
-  SP+LG et SIFT ~3 min chacun, plus la lecture des images.
+- **Durée estimée de l'étape 5** (11 nov, mesurée sur les essais, lecture des images comprise) : matching
+  complet 2 x 450 paires ≈ **40 min** (RoMa ~18,5 min, LoFTR ~10, SIFT ~6, SP+LG ~4,5) ; les essais sur
+  50 paires par niveau (~13 min) en font partie (cache réutilisé) ; 03 sur 3600 lignes ~3-5 min
+  (12,7 s pour 120 lignes) ; vérifications d'avant-runs ~5-10 min de calcul + un petit script à écrire.
+  Total ≈ 1 h de calcul, 2-3 h de session avec les discussions.
+- Gains de temps optionnels pour l'étape 5 : (a) `03_estimate.py` construit chaque matcher (charge les
+  poids, ~10 s) juste pour lire ses réglages -> lire les réglages sans charger le réseau ; (b) cache des
+  images ETH3D réduites à 1024 px (gain ~12 min sur le run complet, ~300 Mo).
 - **Option (additionnel) : C3VDv2** pour élargir le jeu médical (même endoscope, 169 vidéos avec vérité
   terrain, 2 formes de côlon, paires propre / débris v2-v3 à trajectoire identique). Détails, liens et
   points à vérifier (pose annoncée **ligne par ligne**, nouveau fichier de calibration) dans
   `docs/plan_projet.md`, section 6. Rien de téléchargé. À faire seulement après les runs principaux.
 - Proposition (PDF/docx) : toujours les anciennes infos (convention, calibration, SERV-CT, 300-500 paires).
-- Calendrier : en retard d'environ une semaine (étape 4 prévue finie le 9 nov, runs complets le 15).
+- Calendrier (11 nov) : étapes 3, 4a et 4b finies le 11 nov (étape 4 prévue le 9) ; runs complets prévus
+  le 15 nov : faisable (~1 h de calcul) si l'étape 5 est faite d'ici là.
 
 ## Décisions
 - Racine du dépôt = `Project/` (pas de sous-dossier `posebench/`) ; le code est dans `src/posebench/`.
