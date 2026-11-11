@@ -86,6 +86,10 @@
 - **Prochaine étape : 4a** (chaîne complète avec SIFT : `matchers/base.py`, `sift.py`, `cache.py`,
   scripts 02-04). ETH3D : les images sont réduites à la volée (~0,2 s/image) ; envisager un cache
   d'images réduites si c'est trop lent à l'étape 5.
+- **Option (additionnel) : C3VDv2** pour élargir le jeu médical (même endoscope, 169 vidéos avec vérité
+  terrain, 2 formes de côlon, paires propre / débris v2-v3 à trajectoire identique). Détails, liens et
+  points à vérifier (pose annoncée **ligne par ligne**, nouveau fichier de calibration) dans
+  `docs/plan_projet.md`, section 6. Rien de téléchargé. À faire seulement après les runs principaux.
 - Proposition (PDF/docx) : toujours les anciennes infos (convention, calibration, SERV-CT, 300-500 paires).
 - Calendrier : en retard d'environ une semaine (étape 4 prévue finie le 9 nov, runs complets le 15).
 

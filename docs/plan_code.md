@@ -350,7 +350,7 @@ Pendant ce temps, estime la durée totale et préviens-moi des erreurs.
 Puis résume-moi en 5 phrases ce que les résultats disent de l'hypothèse.
 ```
 
-*Fini quand* : le résultat se raconte en 3 figures. Si le temps le permet, EndoSLAM ou l'analyse des reflets ici.
+*Fini quand* : le résultat se raconte en 3 figures. Si le temps le permet, EndoSLAM, C3VDv2 (additionnel, voir `docs/plan_projet.md` section 6) ou l'analyse des reflets ici.
 
 ### Étape 7 · Préparer l'oral
 

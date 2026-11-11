@@ -66,9 +66,26 @@ Aucune inscription nécessaire d'après les pages officielles (non testé par no
 - **Calibration :** modèle omnidirectionnel de **Scaramuzza** (forme MATLAB `fisheyeIntrinsics`) : centre (cx, cy), polynôme z = a0 + a2·ρ² + a3·ρ³ + a4·ρ⁴, matrice de déformation [[e, g], [f, 1]]. Champ de vue ~90° vertical, ~125° horizontal. Pas compatible avec `cv2.omnidir` (modèle de Mei). Le dépôt `DurrLab/C3VD` n'a pas de code de correction de distorsion, mais `render/Render.cu` confirme le modèle. Correction prévue : image pinhole 1024 x 1024 px, 90° de champ, f = 512 px (voir `NOTES.md`).
 - Limite à signaler : c'est un fantôme, pas du vrai tissu.
 
+### Médical additionnel (optionnel) : C3VDv2 (même endoscope, plus varié)
+Noté le 11 nov 2026 d'après la page du projet et l'article ; **rien n'a été téléchargé ni vérifié sur les fichiers**.
+- Page : `https://durrlab.github.io/C3VDv2` ; article : arXiv 2506.24074 (Scientific Data, 2025) ; données : Johns Hopkins Research Data Repository, DOI `10.7281/T1/JC64MK` (`https://archive.data.jhu.edu/dataset.xhtml?persistentId=doi:10.7281/T1/JC64MK`). Téléchargement **vidéo par vidéo** possible ; script : `github.com/DurrLab/C3VD/blob/main/utils/jh_dataverse_api_download.sh`. Licence **CC BY 4.0** (plus souple que C3VD v1).
+- Contenu : 192 vidéos, 169 371 images. **169 vidéos « registrées »** (67 886 images) avec les mêmes fichiers que v1 : couleur PNG, profondeur TIFF 16 bits (0-100 mm), normales, flux, occlusion, `pose.txt`, `coverage_mesh.obj`, plus une image « diffuse ». 2 formes de côlon (c1, c2), 7 à 8 segments chacune, 4 textures (t1 à t4).
+- Versions d'une vidéo : **v1** = côlon propre, trajectoire de référence ; **v2** = côlon propre, autre trajectoire et autres réglages d'image ; **v3** = côlon **avec débris** (mucus, sang, mousse, eau sur l'objectif), **même trajectoire et mêmes réglages que v2** ; v4 = déformation (15 vidéos, pose seulement si la caméra bouge, pas de profondeur). 8 vidéos de dépistage simulé (95 300 images, pose mais pas de profondeur).
+- **Pourquoi c'est intéressant pour nous :**
+  - même endoscope (Olympus CF-HQ190L) et même taille d'image (1350 x 1080) : chargeur, correction de distorsion et sélection des paires presque réutilisables ;
+  - plus de vidéos et de formes : répond à « seulement 4 vidéos du même fantôme » ;
+  - mouvements plus rapides et irréguliers : peut-être plus de rotation que dans v1 (rotation médiane 2-6° chez nous), à mesurer ;
+  - **paires v2 / v3** : expérience contrôlée « propre contre débris » à trajectoire identique, pour mesurer l'effet des saletés seules.
+- **À vérifier avant de s'en servir :**
+  - `pose.txt` : la page annonce une matrice 4x4 caméra vers monde écrite **ligne par ligne** (v1 : colonne par colonne) -> refaire le test de transfert par la profondeur ;
+  - calibration : nouveau fichier `camera_intrinsics.txt` (modèle « omnidirectionnel ») : même modèle de Scaramuzza et mêmes paramètres que v1 ? même exemplaire de l'endoscope ? inconnu ;
+  - noms exacts des vidéos et des segments, tailles des fichiers : voir `C3VDv2_Data_Summary_Sheet_v1.xlsx` (non consulté) ;
+  - profil de mouvement réel (phases immobiles, rotations) vidéo par vidéo.
+- Idée de sélection (à confirmer avec la liste des vidéos) : quelques vidéos de l'autre forme de côlon et d'autres textures, plus 1 ou 2 paires v2 / v3 du même segment.
+
 ### Médical secondaire proposé : EndoSLAM (tissu réel ex vivo)
 - Organes de porc ex vivo (côlon, estomac, intestin grêle), 35 sous-ensembles avec pose 6D mesurée par bras robotisé. Données : Mendeley Data `data.mendeley.com/datasets/cd2rtzm23r` ; code : `github.com/CapsuleEndoscope/EndoSLAM`.
-- **Non vérifié :** format des poses, calibration, licence, taille. À contrôler avant de s'engager. Remplacerait SERV-CT / SCARED et permettrait de comparer fantôme (C3VD) contre tissu réel. Optionnel : seulement s'il reste du temps (étape 6).
+- **Non vérifié :** format des poses, calibration, licence, taille. À contrôler avant de s'engager. Noté le 11 nov (d'après l'article) : la partie ex vivo n'a **pas de profondeur** (seulement la pose), donc pas de calcul de recouvrement ni de test de transfert comme sur C3VD. Remplacerait SERV-CT / SCARED et permettrait de comparer fantôme (C3VD) contre tissu réel. Optionnel : seulement s'il reste du temps (étape 6).
 
 ### Écartés ou en repli
 - SERV-CT / SCARED (stéréo laparoscopique) : la paire est naturelle (calibration stéréo) mais le décalage est toujours le même, presque sans rotation, donc test peu varié ; SCARED demande une inscription (non revérifié). SERV-CT reste le repli.
@@ -88,7 +105,7 @@ Aucune inscription nécessaire d'après les pages officielles (non testé par no
 1. Vérifier avec l'utilisateur si la proposition du 10 octobre a été rendue et validée par un instructeur ; sinon contacter un instructeur.
 2. Mettre à jour la proposition : convention de pose `inv(T2) @ T1`, calibration omnidirectionnelle de C3VD, EndoSLAM si retenu.
 3. ~~Résoudre le téléchargement d'ETH3D.~~ Fait.
-4. ~~Télécharger C3VD et vérifier format des poses et calibration~~ (fait, 4 vidéos) ; vérifier EndoSLAM.
+4. ~~Télécharger C3VD et vérifier format des poses et calibration~~ (fait, 4 vidéos) ; vérifier EndoSLAM ; option : C3VDv2 (section 6).
 5. Écrire et tester le code en suivant les étapes 0 à 8 de `docs/plan_code.md` (section 9).
 6. Vérifier les 9 références ; nombre de paires final = 450 par dataset (à reporter dans la proposition / le rapport).
 7. Préparer la présentation (10 min) : message clé = AUC@10°, taux d'échec, écart de domaine ; puis le rapport (15 pages max, 8 décembre).
