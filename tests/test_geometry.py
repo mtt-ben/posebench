@@ -5,6 +5,7 @@ import pytest
 
 from posebench.geometry import (
     angle_between_deg,
+    epipolar_distance_px,
     quaternion_to_rotation,
     relative_pose_from_cam_to_world,
     relative_pose_from_world_to_cam,
@@ -126,3 +127,21 @@ def test_angle_between_deg():
     R2 = rotation_from_axis_angle([0, 1, 0], 20.0)
     assert angle_between_deg(viewing_direction_world_to_cam(np.eye(3)),
                              viewing_direction_world_to_cam(R2)) == pytest.approx(20.0)
+
+
+def test_epipolar_distance_zero_for_true_matches_and_large_for_shifted():
+    """Vrais matches + vraie pose -> distance ~0 ; point 2 décalé perpendiculairement -> grande distance."""
+    rng = np.random.default_rng(3)
+    K = np.array([[600.0, 0, 320], [0, 600.0, 240], [0, 0, 1]])
+    X = rng.uniform([-2, -2, 6], [2, 2, 10], size=(50, 3))
+    R = rotation_from_axis_angle([0, 1, 0], 10)
+    t = np.array([1.0, 0.0, 0.0])  # mouvement latéral : lignes épipolaires presque horizontales
+    pts1 = project(K, np.eye(3), np.zeros(3), X)
+    pts2 = project(K, R, t, X)
+    d = epipolar_distance_px(pts1, pts2, K, K, R, t)
+    assert d.max() < 1e-6
+    # l'échelle de t ne change rien (seule sa direction compte)
+    assert np.allclose(epipolar_distance_px(pts1, pts2, K, K, R, 5 * t), d, atol=1e-9)
+    # décalage vertical de 4 px, perpendiculaire aux lignes : il doit se voir
+    d_shift = epipolar_distance_px(pts1, pts2 + [0.0, 4.0], K, K, R, t)
+    assert np.all(d_shift > 2.0)

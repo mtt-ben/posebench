@@ -120,6 +120,24 @@
     dans un nouveau programme = mêmes matches et même pose (écart 0) ; `poses.csv` identique à l'octet près
     sur deux passages de 03.
 
+- 19 nov 2026 (étape 6) : tableau final, figures et galerie d'échecs. Aucun réseau relancé (tout depuis
+  `poses.csv` et le cache). **58 tests passent.**
+  - `04_metrics.py` écrit aussi `tables/final_table.csv/.tex` (booktabs, meilleure AUC en gras) et
+    `tables/domain_gap.tex`. Section `figures` ajoutée à la config (couleurs, ordre, noms ; sans effet sur
+    les chiffres). `plotting.py` = style commun (+ `tests/test_plotting.py`). `epipolar_distance_px` déplacée
+    de `matchers_check.py` vers `geometry.py` (+ 1 test).
+  - `05_figures.py` : `auc_curves.png` (avec courbe du bruit de la vérité terrain sur C3VD),
+    `domain_gap.png`, `auc_by_level.png`, `c3vd_error_vs_baseline.png`. `06_failures.py` :
+    `c3vd_failures.png` + `tables/c3vd_failures.csv`. Mode d'emploi : `results/README.md`. Figures regardées
+    par Claude (étiquettes corrigées) ; **pas encore par l'utilisateur**.
+  - Échecs C3VD (erreur > 10°) : SIFT 209 / 450, SP+LG 33, LoFTR 15, RoMa 15. **153 paires ratées par SIFT
+    seul** (peu de matches : médiane 32, 11 inliers). **15 paires ratées par les 4 méthodes**, toutes dans
+    `trans_t2_c`, niveau facile : matches RoMa justes à l'œil (> 1500 inliers / 2048) mais en désaccord
+    avec la vérité terrain.
+  - **Dérive de la vérité terrain dans `trans_t2_c` (indice fort, non prouvé)** : écart de position vérité
+    terrain / PnP (RoMa) selon l'écart en images : ~0,15 mm (< 30 images), ~0,3 mm (30-100), ~0,63 mm (> 100).
+    Les 15 paires « tout le monde rate » associent début et fin de vidéo, avec ~1 mm de déplacement.
+
 ## Reste
 - Étape 0 : créer le dépôt GitHub et pousser (reporté volontairement).
 - Étape 2b : l'utilisateur doit regarder les figures (`results/figures/checks/`, mode d'emploi dans
@@ -128,8 +146,10 @@
   Claude a regardé ETH3D facile/difficile et C3VD difficile, pas les niveaux moyens ni C3VD facile.
 - Étape 4b : l'utilisateur doit regarder les dessins de matches (`results/figures/checks/matches_*.png`).
   Claude a regardé RoMa / C3VD et SP+LightGlue / ETH3D seulement.
-- **Prochaine étape : 6** (tableau final CSV + LaTeX, figures, galerie d'échecs). À prévoir dans les figures :
-  mettre l'AUC@10 (ou @20) en avant pour C3VD et expliquer le plancher de ~2° de la vérité terrain.
+- Étape 6 : l'utilisateur doit regarder les 5 figures de `results/figures/` et la galerie.
+- Option étape 6 : refaire les métriques C3VD sans les paires à plus de 100 images d'écart (ou sans
+  `trans_t2_c`) pour montrer que le classement ne dépend pas de la dérive ; à décider.
+- **Prochaine étape : 7** (oral, `docs/oral.md`). Slides prévues le 16 nov : en retard, date de l'oral à confirmer.
 - Gain de temps optionnel : `03_estimate.py` construit chaque matcher (charge les poids, ~10 s) juste pour
   lire ses réglages.
 - **Option (additionnel) : C3VDv2** pour élargir le jeu médical (même endoscope, 169 vidéos avec vérité
@@ -206,7 +226,8 @@
   61,8 / 77,9 / 82,7) car 0,36 mm pèse plus sur un déplacement de 1-3 mm. À dire dans le rapport.
   L'écart est en partie systématique (sur 150 paires : caméra 2 décalée de −0,16 ± 0,13 mm en x, dans les
   4 vidéos, vu aussi sans profondeur avec 3 matchers ; il ne change pas de signe avec le sens du mouvement,
-  donc pas une simple erreur de point principal). **Cause non trouvée.**
+  donc pas une simple erreur de point principal). **Cause non trouvée.** 19 nov : dans `trans_t2_c`, l'écart
+  grandit avec le temps entre les deux images (dérive probable de l'enregistrement de la pose), voir « Fait ».
 - ETH3D presque saturé pour les méthodes profondes (AUC@10 de 94,9 à 98,4) : elles s'y distinguent peu, et
   les niveaux de difficulté changent peu les scores (sauf pour SIFT : 87,0 / 85,8 / 80,7).
 - Niveaux non équivalents entre datasets : C3VD tourne peu (rotation médiane 2-6°) contre 8-25° pour

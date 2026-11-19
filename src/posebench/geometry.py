@@ -105,3 +105,22 @@ def viewing_direction_world_to_cam(R):
 def viewing_direction_cam_to_world(T):
     """Direction de visée (axe optique +z) dans le repère du monde, pour une matrice caméra -> monde."""
     return np.asarray(T, float)[:3, 2].copy()
+
+
+def epipolar_distance_px(pts1, pts2, K1, K2, R, t):
+    """Distance (px) de chaque match à sa ligne épipolaire, calculée avec la pose (R, t).
+
+    Pour chaque match, on prend la plus grande des deux distances (point 2 à la ligne venue du
+    point 1, et l'inverse). Un match parfait avec la bonne pose donne 0 ; un faux match, une grande valeur.
+    """
+    pts1, pts2 = np.asarray(pts1, float).reshape(-1, 2), np.asarray(pts2, float).reshape(-1, 2)
+    t = np.asarray(t, float).ravel()
+    tx = np.array([[0, -t[2], t[1]], [t[2], 0, -t[0]], [-t[1], t[0], 0]])
+    F = np.linalg.inv(K2).T @ tx @ np.asarray(R, float) @ np.linalg.inv(K1)  # matrice fondamentale
+    x1 = np.column_stack([pts1, np.ones(len(pts1))])
+    x2 = np.column_stack([pts2, np.ones(len(pts2))])
+    l2 = x1 @ F.T  # lignes dans l'image 2
+    l1 = x2 @ F    # lignes dans l'image 1
+    d2 = np.abs(np.sum(l2 * x2, axis=1)) / np.linalg.norm(l2[:, :2], axis=1)
+    d1 = np.abs(np.sum(l1 * x1, axis=1)) / np.linalg.norm(l1[:, :2], axis=1)
+    return np.maximum(d1, d2)

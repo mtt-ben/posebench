@@ -198,3 +198,36 @@ python scripts/checks/reproducibility_check.py     # recalcule quelques paires e
   images. Médianes : **0,23°** en rotation, **2,3°** en direction de translation, **0,36 mm** en position.
 - *Conséquence* : sur C3VD, une erreur de ~2° est le plancher de la vérité terrain ; l'AUC@5° y mesure
   surtout ce bruit, et les paires « faciles » (petit déplacement) sont les plus touchées.
+
+---
+
+## Étape 6 : tableau final, figures, galerie d'échecs (19 nov)
+
+### Pour tout refaire (rapide, aucun réseau relancé)
+
+```bash
+conda activate posebench
+python scripts/04_metrics.py    # tables/ : metrics.csv, final_table.csv/.tex, domain_gap.csv/.tex
+python scripts/05_figures.py    # les 4 figures ci-dessous
+python scripts/06_failures.py   # c3vd_failures.png + tables/c3vd_failures.csv
+```
+
+Couleurs, ordre et noms des méthodes : section `figures` de `configs/default.yaml` (mêmes partout).
+
+### Tables
+
+| Fichier | Contenu |
+|---|---|
+| `tables/final_table.csv` / `.tex` | Tableau final : dataset x niveau (facile, moyen, difficile, tous) x méthode ; AUC@5/10/20 (%), erreur de pose médiane (°), échecs (%), matches et inliers médians, temps médian (s). En LaTeX : paquet `booktabs`, meilleure AUC de chaque bloc en gras |
+| `tables/domain_gap.csv` / `.tex` | AUC@10 ETH3D, AUC@10 C3VD et leur différence, par méthode |
+| `tables/c3vd_failures.csv` | Les 12 paires de la galerie, avec les erreurs des 4 méthodes |
+
+### Figures (versionnées)
+
+| Fichier | Comment la lire |
+|---|---|
+| `auc_curves.png` | Pour chaque erreur tolérée x (axe horizontal), la part des paires dont l'erreur de pose est sous x. Plus la courbe monte vite, mieux c'est. L'AUC@10 (entre parenthèses) = aire sous la courbe de 0 à 10°, divisée par 10. Sur C3VD, **trait gris pointillé = désaccord entre la vérité terrain et une pose PnP indépendante** : ordre de grandeur du bruit de la vérité terrain. RoMa et LoFTR collent à cette courbe, donc à C3VD on ne peut pas mesurer mieux qu'eux |
+| `domain_gap.png` | Perte d'AUC@10 entre ETH3D et C3VD, par méthode. SIFT perd 2 fois plus que les méthodes profondes |
+| `auc_by_level.png` | AUC@10 par niveau. ETH3D : presque plat pour les méthodes profondes (dataset saturé). C3VD : les paires « faciles » (1-3 mm) ont les **moins bons** scores : voir la figure suivante |
+| `c3vd_error_vs_baseline.png` | Erreur de direction de t en fonction de la distance parcourue. Trait gris = l'erreur que produirait à elle seule une erreur de position de 0,36 mm (écart médian vérité terrain / PnP). Les méthodes profondes suivent cette courbe : sur les petits déplacements, l'erreur vient surtout de la vérité terrain. SIFT est au-dessus partout |
+| `c3vd_failures.png` | Galerie de 12 échecs (erreur > 10°). À gauche, « SIFT seul rate » (153 paires sur 450) : 20 à 43 matches, beaucoup de faux. À droite, « toutes les méthodes ratent » (15 paires, toutes dans `trans_t2_c`, niveau facile) : les matches RoMa sont visuellement justes et cohérents (> 1500 inliers sur 2048), mais en désaccord avec la vérité terrain (vert = d'accord avec elle). Ces paires associent le début et la fin de la vidéo (plus de 100 images d'écart) et ~1 mm de déplacement |

@@ -58,3 +58,22 @@ outputs:
   matches_dir: results/matches           # cache des matches (.npz), un sous-dossier par méthode + réglages
   poses_csv: results/poses.csv           # une ligne par (paire, méthode)
   tables_dir: results/tables
+  figures_dir: results/figures
+# Présentation des résultats (étape 6) : sans effet sur les chiffres, ajouté après le gel de la config
+figures:
+  method_order: [roma, loftr, sp_lightglue, sift]   # même ordre partout (légendes, tableaux)
+  method_labels: {roma: RoMa, loftr: LoFTR, sp_lightglue: SP+LightGlue, sift: SIFT}
+  # mêmes couleurs partout (rapport et slides) : 4 premières couleurs d'une palette catégorielle validée
+  # (daltonisme compris) ; le jaune contraste peu sur fond blanc -> les courbes portent toujours leur nom
+  method_colors: {roma: "#2a78d6", loftr: "#eb6834", sp_lightglue: "#1baf7a", sift: "#eda100"}
+  dataset_labels: {eth3d: ETH3D, c3vd: C3VD}
+  level_labels: {easy: facile, medium: moyen, hard: difficile}
+  curve_max_deg: 20        # courbes cumulées tracées de 0 à 20° (le plus grand seuil d'AUC)
+  dpi: 200
+  gallery:
+    n_sift_only: 6         # paires ratées par SIFT seulement (méthodes profondes correctes)
+    n_all_methods: 6       # paires ratées par toutes les méthodes
+    fail_deg: 10           # « ratée » = erreur de pose > 10°
+    ok_deg: 5              # « correcte » = erreur de pose < 5°
+    epipolar_px: 3.0       # match dessiné en vert s'il est à < 3 px de sa ligne épipolaire (vraie pose)
+    max_drawn: 200         # au plus 200 matches dessinés par paire (lisibilité)

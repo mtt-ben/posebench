@@ -22,6 +22,8 @@ import cv2
 import numpy as np
 
 from posebench.config import REPO_ROOT, load_config
+from posebench.geometry import epipolar_distance_px
+from posebench.plotting import match_canvas
 from posebench.loading import load_pair, read_pairs, subset_per_level
 from posebench.matchers import MATCHERS, build_matcher
 
@@ -29,33 +31,9 @@ OUT_DIR = REPO_ROOT / "results" / "figures" / "checks"
 EPI_PX = 3.0  # seuil « compatible avec la vraie pose »
 
 
-def epipolar_distance_px(pts1, pts2, K1, K2, R, t):
-    """Distance symétrique (px) de chaque match à sa ligne épipolaire, avec la vraie pose."""
-    tx = np.array([[0, -t[2], t[1]], [t[2], 0, -t[0]], [-t[1], t[0], 0]])
-    F = np.linalg.inv(K2).T @ tx @ R @ np.linalg.inv(K1)
-    x1 = np.column_stack([pts1, np.ones(len(pts1))])
-    x2 = np.column_stack([pts2, np.ones(len(pts2))])
-    l2 = x1 @ F.T  # lignes dans l'image 2
-    l1 = x2 @ F    # lignes dans l'image 1
-    d2 = np.abs(np.sum(l2 * x2, axis=1)) / np.linalg.norm(l2[:, :2], axis=1)
-    d1 = np.abs(np.sum(l1 * x1, axis=1)) / np.linalg.norm(l1[:, :2], axis=1)
-    return np.maximum(d1, d2)
-
-
 def draw_matches(img1, img2, pts1, pts2, good, title, out, n_max=300, seed=0):
     """Image 1 | image 2, au plus n_max matches tirés au hasard : vert = compatible, rouge = non."""
-    h = max(img1.shape[0], img2.shape[0])
-    pad = lambda im: np.vstack([im, np.zeros((h - im.shape[0], im.shape[1], 3), np.uint8)])  # noqa: E731
-    canvas = np.hstack([pad(img1), pad(img2)])
-    w1 = img1.shape[1]
-    idx = np.random.default_rng(seed).permutation(len(pts1))[:n_max]
-    for i in idx:
-        color = (60, 200, 60) if good[i] else (40, 40, 230)
-        p = (int(round(pts1[i, 0])), int(round(pts1[i, 1])))
-        q = (int(round(pts2[i, 0])) + w1, int(round(pts2[i, 1])))
-        cv2.line(canvas, p, q, color, 1, cv2.LINE_AA)
-        cv2.circle(canvas, p, 2, color, -1, cv2.LINE_AA)
-        cv2.circle(canvas, q, 2, color, -1, cv2.LINE_AA)
+    canvas = match_canvas(img1, img2, pts1, pts2, good, n_max, seed)
     cv2.rectangle(canvas, (0, 0), (canvas.shape[1], 30), (0, 0, 0), -1)
     cv2.putText(canvas, title, (8, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
     cv2.imwrite(str(out), canvas)
