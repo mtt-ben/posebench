@@ -19,3 +19,6 @@ results/figures/checks/
 
 # Journaux des runs (régénérables)
 results/logs/
+
+# Kit pour les slides (régénérable : python scripts/07_slides_kit.py)
+results/slides_kit.zip

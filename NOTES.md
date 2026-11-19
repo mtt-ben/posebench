@@ -146,6 +146,9 @@
   profondes sont presque à égalité (l'avance de RoMa/LoFTR sur SP+LG vient en partie de cette vidéo).
 - 19 nov 2026 (étape 7) : `docs/oral.md` (plan de 10 slides avec durées et figures, chiffres de secours,
   10 questions + bonus, liste à faire avant le 25).
+  `scripts/07_slides_kit.py` -> `results/slides_kit.zip` (non versionné, 28 Mo) : oral.md, figures, dessins de
+  matches, correction fisheye, 2 images d'exemple, schéma du pipeline généré depuis la config, tableaux,
+  LISEZMOI.txt (quel fichier sur quelle slide, couleurs, crédits des datasets).
 
 ## Reste
 - ~~Recalcul C3VD sans la dérive~~ **fait le 19 nov** (`scripts/checks/c3vd_drift_check.py`,

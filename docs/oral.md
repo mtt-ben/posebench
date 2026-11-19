@@ -132,6 +132,7 @@ adapter la phrase.*
 - [ ] Vérifier les données d'entraînement de LoFTR, LightGlue et RoMa (question 6).
 - [ ] Vérifier la politique du cours sur l'IA (question 10).
 - [ ] Choisir les vignettes de `c3vd_failures.png` pour la slide 9 (2-3 par colonne).
-- [ ] Refaire le schéma du pipeline (proposition) avec les bons réglages : MAGSAC 1 px, 2048 matches, 1024 px.
+- [x] Schéma du pipeline avec les bons réglages : `pipeline.png` dans `results/slides_kit.zip` (script `07_slides_kit.py`).
+- [ ] Faire les slides à partir de `results/slides_kit.zip` (voir `LISEZMOI.txt` dedans).
 - [ ] Répéter à voix haute et chronométrer (objectif : 9 min 30).
 - [ ] Déposer le PDF sur Moodle avant 9 h le 25 nov.
