@@ -7,6 +7,9 @@
    scripts/checks/c3vd_gt_precision.py) : ordre de grandeur du bruit de la vérité terrain ;
 2. domain_gap.png : écart de domaine par méthode (AUC@10 C3VD − AUC@10 ETH3D, en points) ;
 3. auc_by_level.png : AUC@10 par niveau de difficulté, ETH3D | C3VD ;
+5. c3vd_robustness.png (si results/tables/c3vd_drift_check.csv existe) : AUC@10 C3VD de chaque méthode
+   sur toutes les paires, sans les paires à plus de 100 images d'écart, sans la vidéo trans_t2_c
+   (scripts/checks/c3vd_drift_check.py) : le classement tient-il sans la dérive de la vérité terrain ?
 4. c3vd_error_vs_baseline.png : erreur de direction de translation sur C3VD en fonction de la distance
    parcourue, une case par méthode ; courbe grise = erreur que produirait à elle seule une erreur de
    position de 0,36 mm (écart médian mesuré entre vérité terrain et PnP).
@@ -21,7 +24,7 @@ import pandas as pd
 
 from posebench.config import REPO_ROOT, load_config
 from posebench.loading import read_pairs
-from posebench.plotting import GRID, MUTED, apply_style, color, fr, label, methods, spread_labels
+from posebench.plotting import GRID, INK, MUTED, apply_style, color, fr, label, methods, spread_labels
 
 DATASETS = ["eth3d", "c3vd"]
 LEVELS = ["easy", "medium", "hard"]
@@ -166,6 +169,42 @@ def fig_error_vs_baseline(poses, cfg, gt_pos_mm, out):
     plt.close(fig)
 
 
+def fig_robustness(drift, cfg, out):
+    """Diagramme en points : une ligne par sous-ensemble de paires, un point par méthode."""
+    fcfg = cfg["figures"]
+    subsets = list(dict.fromkeys(drift["subset"]))  # ordre du fichier : toutes, écart <= N, sans trans_t2_c
+    fig, ax = plt.subplots(figsize=(12, 4.2))
+    for row, sub in enumerate(subsets):
+        d = drift[drift["subset"] == sub]
+        y = len(subsets) - 1 - row
+        ax.axhline(y, color=GRID, lw=1, zorder=0)
+        for m in methods(cfg, d["method"]):
+            v = 100 * d.loc[d["method"] == m, "auc@10"].item()
+            ax.scatter(v, y, s=130, color=color(cfg, m), edgecolors="white", linewidths=2, zorder=3,
+                       label=label(cfg, m) if row == 0 else None)
+        # résumé au bout de la ligne : fourchette des méthodes profondes, puis SIFT
+        deep = 100 * d.loc[d["method"] != "sift", "auc@10"]
+        sift = 100 * d.loc[d["method"] == "sift", "auc@10"].item()
+        ax.text(84, y, f"profondes {fr(deep.min())}–{fr(deep.max())}\nSIFT {fr(sift)}", va="center",
+                fontsize=11, color=INK)
+    n = drift.drop_duplicates("subset").set_index("subset")["n_pairs"]
+    names = {s: s.replace("toutes", "toutes les paires") for s in subsets}
+    ax.set_yticks(range(len(subsets))[::-1], [f"{names[s]}  ({n[s]})" for s in subsets])
+    ax.set_xlim(0, 100)
+    ax.set_xticks([0, 20, 40, 60, 80])
+    ax.set_ylim(-0.6, len(subsets) - 0.4)
+    ax.grid(axis="y", visible=False)
+    ax.spines["left"].set_visible(False)
+    ax.tick_params(axis="y", length=0)
+    ax.set_xlabel("AUC@10° sur C3VD (%)")
+    ax.legend(loc="lower left", ncol=4, frameon=False, bbox_to_anchor=(0, 1.0), fontsize=12)
+    fig.suptitle("Sans les paires suspectes, les 3 méthodes profondes se rapprochent ; SIFT reste loin",
+                 x=0.02, ha="left", y=1.0, fontsize=14, color=MUTED)
+    fig.tight_layout()
+    fig.savefig(out, dpi=fcfg["dpi"])
+    plt.close(fig)
+
+
 def main():
     cfg = load_config()
     apply_style()
@@ -190,6 +229,10 @@ def main():
     else:
         print("ATTENTION : c3vd_gt_precision.csv absent -> pas de courbe de bruit ni de figure 4 "
               "(lancer scripts/checks/c3vd_gt_precision.py)")
+    drift_file = tables / "c3vd_drift_check.csv"
+    if drift_file.exists():
+        fig_robustness(pd.read_csv(drift_file), cfg, out_dir / "c3vd_robustness.png")
+        done.append("c3vd_robustness.png")
     print(f"-> {out_dir.relative_to(REPO_ROOT)}/ : " + ", ".join(done))
 
 

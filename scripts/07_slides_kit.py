@@ -30,7 +30,7 @@ FILES = [
     (REPO_ROOT / "docs" / "oral.md", "."),
     *[(FIG / f, "1_figures_resultats") for f in
       ["auc_curves.png", "domain_gap.png", "auc_by_level.png", "c3vd_failures.png",
-       "c3vd_error_vs_baseline.png", "pairs_histograms.png"]],
+       "c3vd_error_vs_baseline.png", "c3vd_robustness.png", "pairs_histograms.png"]],
     *[(FIG / "checks" / f"matches_{m}_{ds}.png", "2_figures_methodes")
       for ds in ["c3vd", "eth3d"] for m in ["sift", "sp_lightglue", "loftr", "roma"]],
     (FIG / "checks" / "c3vd_undistort_0035.png", "2_figures_methodes"),
@@ -107,22 +107,25 @@ COULEURS (les mêmes sur toutes les figures, à garder dans les slides) :
   RoMa bleu #2a78d6 · LoFTR orange #eb6834 · SP+LightGlue vert #1baf7a · SIFT jaune #eda100
   Texte #2b2b29, texte secondaire #6b6a65.
 
-QUEL FICHIER SUR QUELLE SLIDE
+QUEL FICHIER SUR QUELLE SLIDE (plan en 2 parties, détails dans oral.md)
+ PARTIE 1 — LE TRAVAIL ET LES HYPOTHÈSES (aucun résultat ici)
   1  Titre ................. 3_images_exemple/{eth3d} + exemple_c3vd_trans_t2_a_0035_brute.jpg
   2  Pourquoi .............. 3_images_exemple/exemple_c3vd_trans_t2_a_0035_brute.jpg (fisheye)
-  3  Question/hypothèse .... texte seulement
-  4  Quatre méthodes ....... 2_figures_methodes/matches_<méthode>_c3vd.png (les 4)
+  3  Hypothèses H1-H4 ...... texte seulement (tableau hypothèse / prédiction, voir oral.md)
+  4  Méthode ............... 3_images_exemple/pipeline.png
+                             option : 2_figures_methodes/matches_roma_c3vd.png (« ce qu'est un match »)
                              vert = match compatible avec la vraie pose (< 3 px), rouge = non
-  5  Pipeline .............. 3_images_exemple/pipeline.png
-  6  Données ............... 1_figures_resultats/pairs_histograms.png
+  5  Données ............... 1_figures_resultats/pairs_histograms.png
                              + 2_figures_methodes/c3vd_undistort_0035.png (avant / après correction)
-  7  Résultat 1 ............ 1_figures_resultats/auc_curves.png
-  8  Résultat 2 ............ 1_figures_resultats/domain_gap.png
-  9  Pourquoi ça rate ...... 1_figures_resultats/c3vd_failures.png (recadrer 2-3 vignettes par colonne)
-                             secours : 1_figures_resultats/c3vd_error_vs_baseline.png
-  10 Conclusion ............ 4_tableaux/domain_gap.tex (ou recopier les 4 chiffres)
-  Secours (questions) ...... 1_figures_resultats/auc_by_level.png ; 2_figures_methodes/matches_*_eth3d.png
-                             4_tableaux/c3vd_drift_check.csv (recalcul sans la dérive de la vérité terrain)
+ PARTIE 2 — ANALYSE, UNE HYPOTHÈSE PAR SLIDE
+  6  H1 (ETH3D) ............ 1_figures_resultats/auc_curves.png (panneau ETH3D)
+  7  H2 (dégradation) ...... 1_figures_resultats/auc_curves.png (panneau C3VD) + domain_gap.png
+  8  H3 (sans détecteur) ... 1_figures_resultats/domain_gap.png puis c3vd_robustness.png
+  9  H4 (mouvements, reflets) 1_figures_resultats/auc_by_level.png
+                             + 2-3 vignettes recadrées de 1_figures_resultats/c3vd_failures.png
+  10 Bilan ................. tableau des verdicts (dans oral.md)
+  Secours (questions) ...... 1_figures_resultats/c3vd_error_vs_baseline.png (paires faciles),
+                             2_figures_methodes/matches_*.png, 4_tableaux/final_table.tex
 
 TABLEAUX (4_tableaux/)
   final_table.csv/.tex .... tableau complet (dataset x niveau x méthode) ; .tex = paquet booktabs

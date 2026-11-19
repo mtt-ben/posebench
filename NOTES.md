@@ -144,7 +144,11 @@
   Sans `trans_t2_c` (336) : 79,6 / −18,8 ; 77,6 / −18,5 ; 75,7 / −19,2 ; 45,2 / −39,1.
   -> **classement inchangé, SIFT perd toujours ~2 fois plus** ; mais sans `trans_t2_c`, les 3 méthodes
   profondes sont presque à égalité (l'avance de RoMa/LoFTR sur SP+LG vient en partie de cette vidéo).
-- 19 nov 2026 (étape 7) : `docs/oral.md` (plan de 10 slides avec durées et figures, chiffres de secours,
+- 19 nov 2026 (étape 7, version 2 à la demande de l'utilisateur) : `docs/oral.md` refait en 2 parties,
+  (1) le travail et les 4 hypothèses de départ formulées comme des prédictions, sans résultats, (2) analyse
+  hypothèse par hypothèse avec verdict (H1 ✔, H2 ✔, H3 ✔ contre SIFT / ~ contre SP+LG, H4 ✘ mouvements / non
+  testée pour les reflets). Nouvelle figure `c3vd_robustness.png` (dans `05_figures.py`). Version 1 :
+  `docs/oral.md` (plan de 10 slides avec durées et figures, chiffres de secours,
   10 questions + bonus, liste à faire avant le 25).
   `scripts/07_slides_kit.py` -> `results/slides_kit.zip` (non versionné, 28 Mo) : oral.md, figures, dessins de
   matches, correction fisheye, 2 images d'exemple, schéma du pipeline généré depuis la config, tableaux,
