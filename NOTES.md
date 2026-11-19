@@ -138,12 +138,18 @@
     terrain / PnP (RoMa) selon l'écart en images : ~0,15 mm (< 30 images), ~0,3 mm (30-100), ~0,63 mm (> 100).
     Les 15 paires « tout le monde rate » associent début et fin de vidéo, avec ~1 mm de déplacement.
 
+- 19 nov 2026 (recalcul sans dérive, avant l'étape 7) : AUC@10 C3VD / écart de domaine sur 3 sous-ensembles.
+  Toutes (450) : RoMa 74,0 / −24,4 ; LoFTR 71,6 / −24,5 ; SP+LG 67,2 / −27,7 ; SIFT 34,5 / −49,8.
+  Écart ≤ 100 images (372) : 79,8 / −18,6 ; 77,0 / −19,1 ; 72,4 / −22,5 ; 39,6 / −44,7.
+  Sans `trans_t2_c` (336) : 79,6 / −18,8 ; 77,6 / −18,5 ; 75,7 / −19,2 ; 45,2 / −39,1.
+  -> **classement inchangé, SIFT perd toujours ~2 fois plus** ; mais sans `trans_t2_c`, les 3 méthodes
+  profondes sont presque à égalité (l'avance de RoMa/LoFTR sur SP+LG vient en partie de cette vidéo).
+- 19 nov 2026 (étape 7) : `docs/oral.md` (plan de 10 slides avec durées et figures, chiffres de secours,
+  10 questions + bonus, liste à faire avant le 25).
+
 ## Reste
-- **À FAIRE EN PREMIER (décidé le 19 nov) : recalcul C3VD sans la dérive de la vérité terrain.** Refaire les
-  métriques C3VD (AUC, écart de domaine) sans les paires à plus de 100 images d'écart, et aussi sans la vidéo
-  `trans_t2_c`, pour vérifier que le classement des méthodes et l'écart de domaine ne dépendent pas de la
-  dérive probable de la vérité terrain (voir « Fait », 19 nov). Rapide (~10 min, CPU, depuis `poses.csv`) ;
-  réponse prête si le jury pose la question à l'oral. À faire avant l'étape 7.
+- ~~Recalcul C3VD sans la dérive~~ **fait le 19 nov** (`scripts/checks/c3vd_drift_check.py`,
+  `results/tables/c3vd_drift_check.csv`), voir « Fait ».
 - **Oral : mercredi 25 novembre 2026**, slides en PDF sur Moodle avant 9 h ce jour-là ; viser des slides
   prêtes le 23 nov.
 - Étape 0 : créer le dépôt GitHub et pousser (reporté volontairement).
@@ -154,7 +160,10 @@
 - Étape 4b : l'utilisateur doit regarder les dessins de matches (`results/figures/checks/matches_*.png`).
   Claude a regardé RoMa / C3VD et SP+LightGlue / ETH3D seulement.
 - Étape 6 : l'utilisateur doit regarder les 5 figures de `results/figures/` et la galerie.
-- **Prochaine étape : 7** (oral, `docs/oral.md`), juste après le recalcul ci-dessus.
+- Étape 7 : `docs/oral.md` écrit (10 slides, figures, 10 questions). Reste pour l'utilisateur : la liste
+  « À faire avant le 25 » en bas de `docs/oral.md` (données d'entraînement des réseaux, politique IA du cours,
+  schéma du pipeline, répétition, dépôt Moodle).
+- **Prochaine étape : 8** (README, relecture du code, brouillon méthodes/résultats) ; rapport le 8 déc.
 - Gain de temps optionnel : `03_estimate.py` construit chaque matcher (charge les poids, ~10 s) juste pour
   lire ses réglages.
 - **Option (additionnel) : C3VDv2** pour élargir le jeu médical (même endoscope, 169 vidéos avec vérité
