@@ -11,7 +11,7 @@
 ## 1. Cadre du cours
 - Projet **individuel** en reconstruction 3D : ré-implémentation, comparaison de plusieurs algorithmes sur un même dataset, ou nouvelle approche. Ici : **comparaison d'algorithmes**.
 - Proposition de 1 à 2 pages (PDF) sur Moodle, due le **10 octobre** (statut à confirmer avec l'utilisateur : la date est dépassée). Structure : sujet et contexte, méthodologie avec schéma du pipeline, ce qui est (ré)implémenté, données, métriques. Le choix du projet doit être discuté avec un instructeur.
-- Présentation orale de 10 min + 5 min de questions, dans les 3 à 4 dernières semaines du cours. Slides en PDF sur Moodle avant 9 h le jour de la présentation.
+- Présentation orale de 10 min + 5 min de questions, dans les 3 à 4 dernières semaines du cours. **Date : mercredi 25 novembre 2026** (confirmée par l'utilisateur le 19 nov). Slides en PDF sur Moodle **avant 9 h le 25 novembre**.
 - Rapport final PDF, **15 pages maximum** (références comprises), au plus tard le **8 décembre**.
 
 ## 2. Question de recherche
@@ -108,7 +108,7 @@ Noté le 11 nov 2026 d'après la page du projet et l'article ; **rien n'a été 
 4. ~~Télécharger C3VD et vérifier format des poses et calibration~~ (fait, 4 vidéos) ; vérifier EndoSLAM ; option : C3VDv2 (section 6).
 5. Écrire et tester le code en suivant les étapes 0 à 8 de `docs/plan_code.md` (section 9). Étapes 0 à 5 faites le 11 nov (runs complets, config figée) ; reste 6 à 8. À dire dans le rapport : la vérité terrain C3VD a un plancher d'environ 2° en direction de translation (voir `NOTES.md`).
 6. Vérifier les 9 références ; nombre de paires final = 450 par dataset (à reporter dans la proposition / le rapport).
-7. Préparer la présentation (10 min) : message clé = AUC@10°, taux d'échec, écart de domaine ; puis le rapport (15 pages max, 8 décembre).
+7. Préparer la présentation (10 min, **le 25 novembre**, slides sur Moodle avant 9 h) : message clé = AUC@10°, taux d'échec, écart de domaine ; puis le rapport (15 pages max, 8 décembre).
 8. Confirmer quelle machine (GPU) fait tourner les expériences.
 
 ## 10. Historique des décisions

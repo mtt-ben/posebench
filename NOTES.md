@@ -139,6 +139,13 @@
     Les 15 paires « tout le monde rate » associent début et fin de vidéo, avec ~1 mm de déplacement.
 
 ## Reste
+- **À FAIRE EN PREMIER (décidé le 19 nov) : recalcul C3VD sans la dérive de la vérité terrain.** Refaire les
+  métriques C3VD (AUC, écart de domaine) sans les paires à plus de 100 images d'écart, et aussi sans la vidéo
+  `trans_t2_c`, pour vérifier que le classement des méthodes et l'écart de domaine ne dépendent pas de la
+  dérive probable de la vérité terrain (voir « Fait », 19 nov). Rapide (~10 min, CPU, depuis `poses.csv`) ;
+  réponse prête si le jury pose la question à l'oral. À faire avant l'étape 7.
+- **Oral : mercredi 25 novembre 2026**, slides en PDF sur Moodle avant 9 h ce jour-là ; viser des slides
+  prêtes le 23 nov.
 - Étape 0 : créer le dépôt GitHub et pousser (reporté volontairement).
 - Étape 2b : l'utilisateur doit regarder les figures (`results/figures/checks/`, mode d'emploi dans
   `results/README.md`) pour valider à l'œil.
@@ -147,9 +154,7 @@
 - Étape 4b : l'utilisateur doit regarder les dessins de matches (`results/figures/checks/matches_*.png`).
   Claude a regardé RoMa / C3VD et SP+LightGlue / ETH3D seulement.
 - Étape 6 : l'utilisateur doit regarder les 5 figures de `results/figures/` et la galerie.
-- Option étape 6 : refaire les métriques C3VD sans les paires à plus de 100 images d'écart (ou sans
-  `trans_t2_c`) pour montrer que le classement ne dépend pas de la dérive ; à décider.
-- **Prochaine étape : 7** (oral, `docs/oral.md`). Slides prévues le 16 nov : en retard, date de l'oral à confirmer.
+- **Prochaine étape : 7** (oral, `docs/oral.md`), juste après le recalcul ci-dessus.
 - Gain de temps optionnel : `03_estimate.py` construit chaque matcher (charge les poids, ~10 s) juste pour
   lire ses réglages.
 - **Option (additionnel) : C3VDv2** pour élargir le jeu médical (même endoscope, 169 vidéos avec vérité
@@ -157,7 +162,8 @@
   points à vérifier (pose annoncée **ligne par ligne**, nouveau fichier de calibration) dans
   `docs/plan_projet.md`, section 6. Rien de téléchargé. À faire seulement après les runs principaux.
 - Proposition (PDF/docx) : toujours les anciennes infos (convention, calibration, SERV-CT, 300-500 paires).
-- Calendrier (11 nov) : étape 5 finie le 11 nov (prévue le 15) ; étape 6 prévue du 13 au 20 nov, slides le 16.
+- Calendrier (19 nov) : étape 6 finie le 19 nov (prévue le 20) ; recalcul sans dérive puis étape 7 ; slides le 23 nov,
+  oral le 25 nov ; rapport le 8 déc au plus tard.
 
 ## Décisions
 - Racine du dépôt = `Project/` (pas de sous-dossier `posebench/`) ; le code est dans `src/posebench/`.

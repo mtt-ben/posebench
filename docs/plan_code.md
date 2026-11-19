@@ -139,7 +139,7 @@ Deux choix à justifier dans le rapport :
 
 ## 6. Ordre de travail et calendrier
 
-Objectif : résultats complets vers le 15 novembre, slides prêtes vers le 16 novembre (date de la présentation orale à confirmer), rapport remis au plus tard le 8 décembre. Les étapes 2 et 3 se chevauchent : pendant que les téléchargements tournent, on avance sur l'autre dataset.
+Objectif : résultats complets vers le 15 novembre, slides prêtes vers le 23 novembre pour l'oral du **25 novembre** (slides en PDF sur Moodle avant 9 h ce jour-là), rapport remis au plus tard le 8 décembre. Les étapes 2 et 3 se chevauchent : pendant que les téléchargements tournent, on avance sur l'autre dataset.
 
 | Étape | Contenu | Dates prévues | Fini quand |
 | --- | --- | --- | --- |
@@ -150,7 +150,7 @@ Objectif : résultats complets vers le 15 novembre, slides prêtes vers le 16 no
 | 4 | Matchers + cache : les 4 classes, même interface | 2 → 9 nov | Les 4 méthodes tournent de bout en bout sur 5 paires par dataset |
 | 5 | Runs complets : toutes les paires, toutes les méthodes | 8 → 15 nov | `results/poses.csv` complet ; réglages figés |
 | 6 | Figures + analyse des échecs (EndoSLAM si temps) | 13 → 20 nov | Le résultat se raconte en 3 figures |
-| — | Slides prêtes | 16 nov | — |
+| — | Slides prêtes (oral le 25 nov, PDF sur Moodle avant 9 h) | 23 nov | — |
 | 7 | Rapport (15 pages max, références comprises) | 20 nov → 6 déc | PDF remis, au plus tard le 8 décembre |
 
 ## 7. Vérifications de bon sens
