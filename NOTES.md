@@ -153,6 +153,8 @@
   `scripts/07_slides_kit.py` -> `results/slides_kit.zip` (non versionné, 28 Mo) : oral.md, figures, dessins de
   matches, correction fisheye, 2 images d'exemple, schéma du pipeline généré depuis la config, tableaux,
   LISEZMOI.txt (quel fichier sur quelle slide, couleurs, crédits des datasets).
+- 21 nov 2026 : `docs/oral_en.md` = traduction anglaise de `docs/oral.md` (v2), chiffres avec point décimal ;
+  ajoutée au kit (`07_slides_kit.py`). Si `oral.md` change, mettre aussi à jour `oral_en.md`.
 
 ## Reste
 - ~~Recalcul C3VD sans la dérive~~ **fait le 19 nov** (`scripts/checks/c3vd_drift_check.py`,

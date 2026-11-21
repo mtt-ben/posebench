@@ -1,6 +1,6 @@
 """Étape 7 : rassemble tout ce qu'il faut pour faire les slides -> results/slides_kit.zip.
 
-Contenu : docs/oral.md (plan, messages, questions), les figures de résultats, des figures de contrôle
+Contenu : docs/oral.md et docs/oral_en.md (plan, messages, questions ; FR et EN), les figures de résultats, des figures de contrôle
 (dessins de matches, correction du fisheye), deux images d'exemple (ETH3D, C3VD brute), un schéma du
 pipeline généré avec les réglages de configs/default.yaml, les tableaux (CSV + LaTeX) et un LISEZMOI.txt
 qui dit quel fichier va sur quelle slide. Les données brutes sont seulement LUES (copie réduite).
@@ -28,6 +28,7 @@ TABLES = REPO_ROOT / "results" / "tables"
 # (fichier source, dossier dans le zip) ; tous obligatoires
 FILES = [
     (REPO_ROOT / "docs" / "oral.md", "."),
+    (REPO_ROOT / "docs" / "oral_en.md", "."),
     *[(FIG / f, "1_figures_resultats") for f in
       ["auc_curves.png", "domain_gap.png", "auc_by_level.png", "c3vd_failures.png",
        "c3vd_error_vs_baseline.png", "c3vd_robustness.png", "pairs_histograms.png"]],
@@ -101,7 +102,7 @@ def example_images(cfg, out_dir):
 
 README = """KIT POUR LES SLIDES — oral du mercredi 25 novembre 2026 (PDF sur Moodle avant 9 h)
 Généré par scripts/07_slides_kit.py. Le plan complet, les messages et les 10 questions du jury
-sont dans oral.md (à lire en premier).
+sont dans oral.md (à lire en premier ; version anglaise : oral_en.md).
 
 COULEURS (les mêmes sur toutes les figures, à garder dans les slides) :
   RoMa bleu #2a78d6 · LoFTR orange #eb6834 · SP+LightGlue vert #1baf7a · SIFT jaune #eda100
