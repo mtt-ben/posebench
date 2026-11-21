@@ -10,7 +10,12 @@ Puis tirage aléatoire (graine fixe) d'au plus per_level paires par niveau.
 Sorties : les 2 CSV ; results/figures/pairs_histograms.png ;
 results/figures/checks/pairs_<dataset>_<niveau>.png (planches de 10 paires, non versionnées).
 Usage : python scripts/01_make_pairs.py
+        python scripts/01_make_pairs.py --plot-only [--lang en]
+          (redessine seulement l'histogramme à partir des CSV existants, sans refaire les paires ;
+           en : textes en anglais -> results/figures/en/pairs_histograms.png)
 """
+
+import argparse
 
 import cv2
 import matplotlib
@@ -23,6 +28,7 @@ import pandas as pd
 from posebench.config import REPO_ROOT, load_config
 from posebench.datasets import c3vd, eth3d
 from posebench.datasets.c3vd_undistort import build_undistort_maps, load_omni_calibration, undistort_depth
+from posebench.plotting import LANGS, lang_dir, level_label
 from posebench.pairs import c3vd_candidates, c3vd_keyframes, eth3d_candidates, sample_per_level
 
 try:  # les TIFF de profondeur C3VD déclenchent un avertissement inoffensif à chaque lecture
@@ -34,7 +40,17 @@ FIG_DIR = REPO_ROOT / "results" / "figures"
 CHECK_DIR = FIG_DIR / "checks"
 # niveaux ordonnés (facile -> difficile) : une seule teinte, du clair au foncé (palette de référence)
 LEVEL_COLORS = {"easy": "#86b6ef", "medium": "#3987e5", "hard": "#184f95"}
-LEVEL_LABELS = {"easy": "facile", "medium": "moyen", "hard": "difficile"}
+# textes de l'histogramme, en français et en anglais (noms des niveaux : section figures de la config)
+HIST_TEXT = {
+    "fr": dict(view="ETH3D : angle entre les directions de visée (critère)",
+               dist="C3VD : distance parcourue par la caméra (critère)",
+               rot_eth3d="ETH3D : angle de la rotation relative", rot_c3vd="C3VD : angle de la rotation relative",
+               deg="degrés", count="nombre de paires", legend="niveau (nb de paires)"),
+    "en": dict(view="ETH3D: angle between the viewing directions (criterion)",
+               dist="C3VD: distance travelled by the camera (criterion)",
+               rot_eth3d="ETH3D: angle of the relative rotation", rot_c3vd="C3VD: angle of the relative rotation",
+               deg="degrees", count="number of pairs", legend="level (number of pairs)"),
+}
 INK, MUTED, GRID = "#2b2b29", "#6b6a65", "#e4e3de"
 
 
@@ -88,10 +104,10 @@ def count_table(df, levels):
     return table
 
 
-def style(ax, title, xlabel):
+def style(ax, title, xlabel, ylabel):
     ax.set_title(title, loc="left", fontsize=11, color=INK)
     ax.set_xlabel(xlabel, color=MUTED)
-    ax.set_ylabel("nombre de paires", color=MUTED)
+    ax.set_ylabel(ylabel, color=MUTED)
     ax.tick_params(colors=MUTED)
     ax.grid(axis="y", color=GRID, linewidth=0.8)
     ax.set_axisbelow(True)
@@ -101,14 +117,15 @@ def style(ax, title, xlabel):
         ax.spines[side].set_color(GRID)
 
 
-def histograms(pairs, levels, out):
+def histograms(pairs, levels, out, cfg, lang="fr"):
     """En haut : la mesure qui définit le niveau ; en bas : l'angle de rotation réel des paires."""
+    txt = HIST_TEXT[lang]
     fig, axes = plt.subplots(2, 2, figsize=(11, 7), constrained_layout=True)
     panels = [
-        ("eth3d", "view_angle_deg", "ETH3D : angle entre les directions de visée (critère)", "degrés", 0),
-        ("c3vd", "baseline", "C3VD : distance parcourue par la caméra (critère)", "mm", 0),
-        ("eth3d", "rotation_deg", "ETH3D : angle de la rotation relative", "degrés", 1),
-        ("c3vd", "rotation_deg", "C3VD : angle de la rotation relative", "degrés", 1),
+        ("eth3d", "view_angle_deg", txt["view"], txt["deg"], 0),
+        ("c3vd", "baseline", txt["dist"], "mm", 0),
+        ("eth3d", "rotation_deg", txt["rot_eth3d"], txt["deg"], 1),
+        ("c3vd", "rotation_deg", txt["rot_c3vd"], txt["deg"], 1),
     ]
     for k, (ds, col, title, unit, row) in enumerate(panels):
         ax = axes[row, k % 2]
@@ -116,10 +133,10 @@ def histograms(pairs, levels, out):
         bins = np.linspace(0, df[col].max() * 1.02, 40)
         data = [df.loc[df["level"] == lv, col] for lv in levels]
         ax.hist(data, bins=bins, stacked=True, color=[LEVEL_COLORS[lv] for lv in levels],
-                label=[f"{LEVEL_LABELS[lv]} ({len(d)})" for lv, d in zip(levels, data)],
+                label=[f"{level_label(cfg, lv, lang)} ({len(d)})" for lv, d in zip(levels, data)],
                 edgecolor="white", linewidth=0.6)
-        style(ax, title, unit)
-        ax.legend(frameon=False, labelcolor=INK, title="niveau (nb de paires)", title_fontsize=9)
+        style(ax, title, unit, txt["count"])
+        ax.legend(frameon=False, labelcolor=INK, title=txt["legend"], title_fontsize=9)
     fig.savefig(out, dpi=150)
     plt.close(fig)
 
@@ -154,9 +171,22 @@ def contact_sheet(df, out, n, seed, height=200):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--plot-only", action="store_true", help="redessine l'histogramme depuis les CSV existants")
+    parser.add_argument("--lang", choices=LANGS, default="fr", help="langue de l'histogramme (avec --plot-only)")
+    args = parser.parse_args()
     cfg = load_config()
     levels, per_level, seed = cfg["pairs"]["levels"], cfg["pairs"]["per_level"], cfg["seed"]
     out_dir = REPO_ROOT / cfg["pairs"]["out_dir"]
+    if args.plot_only:
+        pairs = {ds: pd.read_csv(out_dir / f"{ds}.csv") for ds in ["eth3d", "c3vd"]}
+        fig_dir = lang_dir(FIG_DIR, args.lang)
+        fig_dir.mkdir(parents=True, exist_ok=True)
+        histograms(pairs, levels, fig_dir / "pairs_histograms.png", cfg, args.lang)
+        print(f"-> {rel(fig_dir / 'pairs_histograms.png')}")
+        return
+    if args.lang != "fr":
+        parser.error("--lang en s'utilise avec --plot-only (les paires ne dépendent pas de la langue)")
     out_dir.mkdir(parents=True, exist_ok=True)
     CHECK_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -180,7 +210,7 @@ def main():
         for lv in levels:
             contact_sheet(chosen[chosen["level"] == lv], CHECK_DIR / f"pairs_{ds}_{lv}.png", 10, seed)
 
-    histograms(pairs, levels, FIG_DIR / "pairs_histograms.png")
+    histograms(pairs, levels, FIG_DIR / "pairs_histograms.png", cfg)
     print(f"\nFigures : {rel(FIG_DIR / 'pairs_histograms.png')} et {rel(CHECK_DIR)}/pairs_*.png")
 
 

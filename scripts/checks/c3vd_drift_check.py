@@ -8,7 +8,8 @@ trois sous-ensembles et on compare :
 - « sans trans_t2_c » : sans la vidéo suspecte.
 Aucun recalcul de pose : tout vient de results/poses.csv. Écrit results/tables/c3vd_drift_check.csv.
 
-Usage : python scripts/checks/c3vd_drift_check.py [--max-gap 100]
+Usage : python scripts/checks/c3vd_drift_check.py [--max-gap 100] [--lang en]
+(en : noms des sous-ensembles en anglais -> results/tables/en/c3vd_drift_check.csv)
 """
 
 import argparse
@@ -17,6 +18,7 @@ import pandas as pd
 
 from posebench.config import REPO_ROOT, load_config
 from posebench.metrics import summarize
+from posebench.plotting import LANGS, lang_dir
 
 
 def frame_gap(pair_id):
@@ -28,15 +30,17 @@ def frame_gap(pair_id):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--max-gap", type=int, default=100)
+    parser.add_argument("--lang", choices=LANGS, default="fr")
     args = parser.parse_args()
+    names = {"fr": ["toutes", f"écart <= {args.max_gap} images", "sans trans_t2_c"],
+             "en": ["all pairs", f"gap <= {args.max_gap} frames", "without trans_t2_c"]}[args.lang]
     cfg = load_config()
     th = cfg["metrics"]["auc_thresholds"]
     poses = pd.read_csv(REPO_ROOT / cfg["outputs"]["poses_csv"])
     eth = poses[poses["dataset"] == "eth3d"]
     c3 = poses[poses["dataset"] == "c3vd"].copy()
     c3["gap"] = c3["pair_id"].map(frame_gap)
-    subsets = {"toutes": c3, f"écart <= {args.max_gap} images": c3[c3["gap"] <= args.max_gap],
-               "sans trans_t2_c": c3[c3["scene"] != "trans_t2_c"]}
+    subsets = dict(zip(names, [c3, c3[c3["gap"] <= args.max_gap], c3[c3["scene"] != "trans_t2_c"]]))
     rows = []
     for name, d in subsets.items():
         for method, g in d.groupby("method"):
@@ -46,14 +50,16 @@ def main():
             rows.append({"subset": name, "method": method, "n_pairs": len(g), **{k: s[k] for k in s if k.startswith("auc")},
                          "median_error": s["median_error"], "domain_gap_auc@10": s["auc@10"] - auc_eth})
     out = pd.DataFrame(rows)
-    out.to_csv(REPO_ROOT / cfg["outputs"]["tables_dir"] / "c3vd_drift_check.csv", index=False, float_format="%.4f")
+    out_dir = lang_dir(REPO_ROOT / cfg["outputs"]["tables_dir"], args.lang)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out.to_csv(out_dir / "c3vd_drift_check.csv", index=False, float_format="%.4f")
     show = out.copy()
     for c in [c for c in show.columns if c.startswith("auc") or c.startswith("domain")]:
         show[c] = (100 * show[c]).round(1)
     order = {m: i for i, m in enumerate(cfg["figures"]["method_order"])}
     show = show.sort_values(["subset", "method"], key=lambda c: c.map(order) if c.name == "method" else c)
     print(show.round(2).to_string(index=False))
-    print("-> results/tables/c3vd_drift_check.csv")
+    print(f"-> {(out_dir / 'c3vd_drift_check.csv').relative_to(REPO_ROOT)}")
 
 
 if __name__ == "__main__":

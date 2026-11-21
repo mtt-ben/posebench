@@ -22,3 +22,6 @@ results/logs/
 
 # Kit pour les slides (régénérable : python scripts/07_slides_kit.py)
 results/slides_kit.zip
+results/slides_kit_en.zip
+results/slides_kit/
+results/slides_kit_en/

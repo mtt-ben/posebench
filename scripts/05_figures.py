@@ -15,8 +15,10 @@
    position de 0,36 mm (écart médian mesuré entre vérité terrain et PnP).
 
 Couleurs, ordre et noms des méthodes : section `figures` de configs/default.yaml.
-Usage : python scripts/05_figures.py
+Usage : python scripts/05_figures.py [--lang en]   (en : textes en anglais -> results/figures/en/)
 """
+
+import argparse
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -24,10 +26,66 @@ import pandas as pd
 
 from posebench.config import REPO_ROOT, load_config
 from posebench.loading import read_pairs
-from posebench.plotting import GRID, INK, MUTED, apply_style, color, fr, label, methods, spread_labels
+from posebench.plotting import (GRID, INK, MUTED, LANGS, apply_style, color, label, lang_dir, level_label, methods,
+                                num, spread_labels)
 
 DATASETS = ["eth3d", "c3vd"]
 LEVELS = ["easy", "medium", "hard"]
+
+# tous les textes des figures, en français et en anglais ({...} = valeurs remplies au moment du dessin)
+TEXT = {
+    "fr": dict(
+        gt_noise="bruit de la\nvérité terrain",
+        pose_error_axis="Erreur de pose (°), max(rotation, direction de t)",
+        pairs_below="Paires sous l'erreur (%)",
+        curves_title="Part des paires bien estimées en fonction de l'erreur tolérée   (entre parenthèses : AUC@10°)",
+        gap_bar="{v} points   ({a} → {b})",
+        gap_axis="Écart de domaine = AUC@10° C3VD − AUC@10° ETH3D (points de %)",
+        gap_title="Perte d'AUC@10° en passant des photos naturelles à l'endoscopie",
+        level_eth3d="ETH3D : angle de vue 5-10° / 10-20° / 20-30°",
+        level_c3vd="C3VD : distance parcourue 1-3 / 3-6 / 6-12 mm",
+        level_title="AUC@10° par niveau de difficulté (les niveaux ne sont pas équivalents entre datasets)",
+        distance_axis="Distance parcourue (mm)",
+        t_error_axis="Erreur de direction de t (°)",
+        gt_pos_note="erreur due à {mm} mm\nd'erreur de position",
+        baseline_title="C3VD : plus le déplacement est court, plus la direction de t est imprécise (même pour RoMa)",
+        robust_summary="profondes {lo}–{hi}\nSIFT {sift}",
+        subsets={"toutes": "toutes les paires"},
+        robust_axis="AUC@10° sur C3VD (%)",
+        robust_title="Sans les paires suspectes, les 3 méthodes profondes se rapprochent ; SIFT reste loin",
+    ),
+    "en": dict(
+        gt_noise="ground-truth\nnoise",
+        pose_error_axis="Pose error (°), max(rotation, direction of t)",
+        pairs_below="Pairs below the error (%)",
+        curves_title="Fraction of correctly estimated pairs vs. tolerated error   (in brackets: AUC@10°)",
+        gap_bar="{v} points   ({a} → {b})",
+        gap_axis="Domain gap = AUC@10° C3VD − AUC@10° ETH3D (percentage points)",
+        gap_title="AUC@10° lost when going from natural photos to endoscopy",
+        level_eth3d="ETH3D: viewing angle 5-10° / 10-20° / 20-30°",
+        level_c3vd="C3VD: distance travelled 1-3 / 3-6 / 6-12 mm",
+        level_title="AUC@10° by difficulty level (levels are not equivalent between datasets)",
+        distance_axis="Distance travelled (mm)",
+        t_error_axis="Translation direction error (°)",
+        gt_pos_note="error caused by {mm} mm\nof position error",
+        baseline_title="C3VD: the shorter the motion, the less accurate the direction of t (even for RoMa)",
+        robust_summary="deep {lo}–{hi}\nSIFT {sift}",
+        # noms des sous-ensembles écrits par scripts/checks/c3vd_drift_check.py (en français)
+        subsets={"toutes": "all pairs", "sans trans_t2_c": "without trans_t2_c"},
+        robust_axis="AUC@10° on C3VD (%)",
+        robust_title="Without the suspicious pairs, the 3 deep methods get closer; SIFT stays far behind",
+    ),
+}
+
+
+def subset_name(sub, lang):
+    """Nom affiché d'un sous-ensemble de c3vd_drift_check.csv (« écart <= N images » -> « gap <= N frames »)."""
+    names = TEXT[lang]["subsets"]
+    if sub in names:
+        return names[sub]
+    if lang == "en" and sub.startswith("écart <= "):
+        return sub.replace("écart <= ", "gap <= ").replace(" images", " frames")
+    return sub
 
 
 def cumulative(errors, x):
@@ -50,8 +108,8 @@ def end_labels(ax, x_end, ys, texts, colors, min_gap, x_pad):
                     arrowprops=dict(arrowstyle="-", color=c, lw=1, shrinkA=0, shrinkB=2))
 
 
-def fig_auc_curves(poses, metrics, gt_noise, cfg, out):
-    fcfg = cfg["figures"]
+def fig_auc_curves(poses, metrics, gt_noise, cfg, out, lang="fr"):
+    fcfg, txt = cfg["figures"], TEXT[lang]
     x = np.linspace(0, fcfg["curve_max_deg"], 801)
     fig, axes = plt.subplots(1, 2, figsize=(13, 5), sharey=True)
     for ax, ds in zip(axes, DATASETS):
@@ -63,12 +121,12 @@ def fig_auc_curves(poses, metrics, gt_noise, cfg, out):
             ax.plot(x, y, color=color(cfg, m), lw=2.2, label=label(cfg, m))
             auc = auc10(metrics, ds, m, "all")
             ends.append(y[-1])
-            texts.append(f"{label(cfg, m)}  ({fr(100 * auc)})")
+            texts.append(f"{label(cfg, m)}  ({num(100 * auc, 1, lang)})")
         if ds == "c3vd" and gt_noise is not None:
             y = cumulative(gt_noise, x)
             ax.plot(x, y, color=MUTED, lw=1.8, ls="--")
             i = np.searchsorted(y, 50)
-            ax.annotate("bruit de la\nvérité terrain", xy=(x[i], 50), xytext=(x[i] + 2.2, 30), fontsize=11,
+            ax.annotate(txt["gt_noise"], xy=(x[i], 50), xytext=(x[i] + 2.2, 30), fontsize=11,
                         color=MUTED, arrowprops=dict(arrowstyle="-", color=MUTED, lw=0.8))
         end_labels(ax, x[-1], ends, texts, [color(cfg, m) for m in ms], min_gap=6.5, x_pad=1.0)
         for t in cfg["metrics"]["auc_thresholds"]:
@@ -77,17 +135,17 @@ def fig_auc_curves(poses, metrics, gt_noise, cfg, out):
         ax.set_xlim(0, fcfg["curve_max_deg"])
         ax.set_ylim(0, 101)
         ax.set_xticks([0, 5, 10, 15, 20])
-        ax.set_xlabel("Erreur de pose (°), max(rotation, direction de t)")
-    axes[0].set_ylabel("Paires sous l'erreur (%)")
-    fig.suptitle("Part des paires bien estimées en fonction de l'erreur tolérée   (entre parenthèses : AUC@10°)",
+        ax.set_xlabel(txt["pose_error_axis"])
+    axes[0].set_ylabel(txt["pairs_below"])
+    fig.suptitle(txt["curves_title"],
                  x=0.06, ha="left", fontsize=14, color=MUTED)
     fig.tight_layout(w_pad=5)
     fig.savefig(out, dpi=fcfg["dpi"])
     plt.close(fig)
 
 
-def fig_domain_gap(gaps, cfg, out):
-    fcfg = cfg["figures"]
+def fig_domain_gap(gaps, cfg, out, lang="fr"):
+    fcfg, txt = cfg["figures"], TEXT[lang]
     ms = methods(cfg, gaps["method"])
     g = gaps.set_index("method").loc[ms]
     vals = 100 * g["domain_gap_auc@10"].to_numpy()
@@ -96,7 +154,8 @@ def fig_domain_gap(gaps, cfg, out):
     ax.barh(ypos, vals, height=0.6, color=[color(cfg, m) for m in ms], edgecolor="white", linewidth=2)
     for y, v, m in zip(ypos, vals, ms):
         r = g.loc[m]
-        ax.text(v - 1, y, f"{fr(v)} points   ({fr(100 * r['auc@10_eth3d'])} → {fr(100 * r['auc@10_c3vd'])})",
+        ax.text(v - 1, y, txt["gap_bar"].format(v=num(v, 1, lang), a=num(100 * r["auc@10_eth3d"], 1, lang),
+                                               b=num(100 * r["auc@10_c3vd"], 1, lang)),
                 va="center", ha="right", fontsize=12, color="#2b2b29")
     ax.set_yticks(ypos, [label(cfg, m) for m in ms])
     ax.axvline(0, color=MUTED, lw=1)
@@ -104,16 +163,16 @@ def fig_domain_gap(gaps, cfg, out):
     ax.grid(axis="y", visible=False)
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", length=0)
-    ax.set_xlabel("Écart de domaine = AUC@10° C3VD − AUC@10° ETH3D (points de %)")
-    ax.set_title("Perte d'AUC@10° en passant des photos naturelles à l'endoscopie", loc="left",
+    ax.set_xlabel(txt["gap_axis"])
+    ax.set_title(txt["gap_title"], loc="left",
                  fontsize=14, color=MUTED)
     fig.tight_layout()
     fig.savefig(out, dpi=fcfg["dpi"])
     plt.close(fig)
 
 
-def fig_auc_by_level(metrics, cfg, out):
-    fcfg = cfg["figures"]
+def fig_auc_by_level(metrics, cfg, out, lang="fr"):
+    fcfg, txt = cfg["figures"], TEXT[lang]
     fig, axes = plt.subplots(1, 2, figsize=(13, 5), sharey=True)
     xs = np.arange(len(LEVELS))
     for ax, ds in zip(axes, DATASETS):
@@ -125,23 +184,23 @@ def fig_auc_by_level(metrics, cfg, out):
             ax.plot(xs, y, color=color(cfg, m), lw=2.2, marker="o", ms=8, mec="white", mew=1.5)
             ends.append(y[-1])
         end_labels(ax, xs[-1], ends, [label(cfg, m) for m in ms], [color(cfg, m) for m in ms], min_gap=6, x_pad=0.12)
-        ax.set_xticks(xs, [fcfg["level_labels"][lv] for lv in LEVELS])
+        ax.set_xticks(xs, [level_label(cfg, lv, lang) for lv in LEVELS])
         ax.set_xlim(-0.2, len(LEVELS) - 1 + 0.75)
         ax.set_ylim(0, 101)
         ax.grid(axis="x", visible=False)
         ax.set_title(fcfg["dataset_labels"][ds], loc="left", fontweight="bold")
-    axes[0].set_xlabel("ETH3D : angle de vue 5-10° / 10-20° / 20-30°")
-    axes[1].set_xlabel("C3VD : distance parcourue 1-3 / 3-6 / 6-12 mm")
+    axes[0].set_xlabel(txt["level_eth3d"])
+    axes[1].set_xlabel(txt["level_c3vd"])
     axes[0].set_ylabel("AUC@10° (%)")
-    fig.suptitle("AUC@10° par niveau de difficulté (les niveaux ne sont pas équivalents entre datasets)",
+    fig.suptitle(txt["level_title"],
                  x=0.06, ha="left", fontsize=14, color=MUTED)
     fig.tight_layout(w_pad=4)
     fig.savefig(out, dpi=fcfg["dpi"])
     plt.close(fig)
 
 
-def fig_error_vs_baseline(poses, cfg, gt_pos_mm, out):
-    fcfg = cfg["figures"]
+def fig_error_vs_baseline(poses, cfg, gt_pos_mm, out, lang="fr"):
+    fcfg, txt = cfg["figures"], TEXT[lang]
     pairs = read_pairs(cfg, "c3vd")[["pair_id", "baseline"]]
     d = poses[poses["dataset"] == "c3vd"].merge(pairs, on="pair_id")
     ms = methods(cfg, d["method"])
@@ -156,22 +215,22 @@ def fig_error_vs_baseline(poses, cfg, gt_pos_mm, out):
         ax.set_title(label(cfg, m), loc="left", fontweight="bold")
         ax.set_yscale("log")
         ax.set_xticks([1, 3, 6, 9, 12])
-        ax.set_xlabel("Distance parcourue (mm)")
-    axes[0].set_ylabel("Erreur de direction de t (°)")
-    axes[0].set_yticks([0.3, 1, 3, 10, 30, 90], ["0,3", "1", "3", "10", "30", "90"])
-    axes[0].annotate(f"erreur due à {fr(gt_pos_mm, 2)} mm\nd'erreur de position", xy=(4, ref[54]),
+        ax.set_xlabel(txt["distance_axis"])
+    axes[0].set_ylabel(txt["t_error_axis"])
+    axes[0].set_yticks([0.3, 1, 3, 10, 30, 90], [num(0.3, 1, lang), "1", "3", "10", "30", "90"])
+    axes[0].annotate(txt["gt_pos_note"].format(mm=num(gt_pos_mm, 2, lang)), xy=(4, ref[54]),
                       xytext=(5.5, 20), fontsize=10.5, color=MUTED,
                       arrowprops=dict(arrowstyle="-", color=MUTED, lw=0.8))
-    fig.suptitle("C3VD : plus le déplacement est court, plus la direction de t est imprécise (même pour RoMa)",
+    fig.suptitle(txt["baseline_title"],
                  x=0.04, ha="left", fontsize=14, color=MUTED)
     fig.tight_layout()
     fig.savefig(out, dpi=fcfg["dpi"])
     plt.close(fig)
 
 
-def fig_robustness(drift, cfg, out):
+def fig_robustness(drift, cfg, out, lang="fr"):
     """Diagramme en points : une ligne par sous-ensemble de paires, un point par méthode."""
-    fcfg = cfg["figures"]
+    fcfg, txt = cfg["figures"], TEXT[lang]
     subsets = list(dict.fromkeys(drift["subset"]))  # ordre du fichier : toutes, écart <= N, sans trans_t2_c
     fig, ax = plt.subplots(figsize=(12, 4.2))
     for row, sub in enumerate(subsets):
@@ -185,20 +244,20 @@ def fig_robustness(drift, cfg, out):
         # résumé au bout de la ligne : fourchette des méthodes profondes, puis SIFT
         deep = 100 * d.loc[d["method"] != "sift", "auc@10"]
         sift = 100 * d.loc[d["method"] == "sift", "auc@10"].item()
-        ax.text(84, y, f"profondes {fr(deep.min())}–{fr(deep.max())}\nSIFT {fr(sift)}", va="center",
+        ax.text(84, y, txt["robust_summary"].format(lo=num(deep.min(), 1, lang), hi=num(deep.max(), 1, lang),
+                                                    sift=num(sift, 1, lang)), va="center",
                 fontsize=11, color=INK)
     n = drift.drop_duplicates("subset").set_index("subset")["n_pairs"]
-    names = {s: s.replace("toutes", "toutes les paires") for s in subsets}
-    ax.set_yticks(range(len(subsets))[::-1], [f"{names[s]}  ({n[s]})" for s in subsets])
+    ax.set_yticks(range(len(subsets))[::-1], [f"{subset_name(s, lang)}  ({n[s]})" for s in subsets])
     ax.set_xlim(0, 100)
     ax.set_xticks([0, 20, 40, 60, 80])
     ax.set_ylim(-0.6, len(subsets) - 0.4)
     ax.grid(axis="y", visible=False)
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", length=0)
-    ax.set_xlabel("AUC@10° sur C3VD (%)")
+    ax.set_xlabel(txt["robust_axis"])
     ax.legend(loc="lower left", ncol=4, frameon=False, bbox_to_anchor=(0, 1.0), fontsize=12)
-    fig.suptitle("Sans les paires suspectes, les 3 méthodes profondes se rapprochent ; SIFT reste loin",
+    fig.suptitle(txt["robust_title"],
                  x=0.02, ha="left", y=1.0, fontsize=14, color=MUTED)
     fig.tight_layout()
     fig.savefig(out, dpi=fcfg["dpi"])
@@ -206,10 +265,13 @@ def fig_robustness(drift, cfg, out):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--lang", choices=LANGS, default="fr", help="langue des textes (en -> results/figures/en/)")
+    lang = parser.parse_args().lang
     cfg = load_config()
     apply_style()
     tables = REPO_ROOT / cfg["outputs"]["tables_dir"]
-    out_dir = REPO_ROOT / cfg["outputs"]["figures_dir"]
+    out_dir = lang_dir(REPO_ROOT / cfg["outputs"]["figures_dir"], lang)
     out_dir.mkdir(parents=True, exist_ok=True)
     poses = pd.read_csv(REPO_ROOT / cfg["outputs"]["poses_csv"])
     metrics = pd.read_csv(tables / "metrics.csv")
@@ -218,20 +280,20 @@ def main():
     gt = pd.read_csv(gt_file) if gt_file.exists() else None
     gt_noise = None if gt is None else np.maximum(gt["pnp_vs_gt_R_deg"], gt["pnp_vs_gt_t_deg"])
 
-    fig_auc_curves(poses, metrics, gt_noise, cfg, out_dir / "auc_curves.png")
-    fig_domain_gap(gaps, cfg, out_dir / "domain_gap.png")
-    fig_auc_by_level(metrics, cfg, out_dir / "auc_by_level.png")
+    fig_auc_curves(poses, metrics, gt_noise, cfg, out_dir / "auc_curves.png", lang)
+    fig_domain_gap(gaps, cfg, out_dir / "domain_gap.png", lang)
+    fig_auc_by_level(metrics, cfg, out_dir / "auc_by_level.png", lang)
     done = ["auc_curves.png", "domain_gap.png", "auc_by_level.png"]
     if gt is not None:
         fig_error_vs_baseline(poses, cfg, float(gt["pnp_vs_gt_pos_mm"].median()),
-                              out_dir / "c3vd_error_vs_baseline.png")
+                              out_dir / "c3vd_error_vs_baseline.png", lang)
         done.append("c3vd_error_vs_baseline.png")
     else:
         print("ATTENTION : c3vd_gt_precision.csv absent -> pas de courbe de bruit ni de figure 4 "
               "(lancer scripts/checks/c3vd_gt_precision.py)")
     drift_file = tables / "c3vd_drift_check.csv"
     if drift_file.exists():
-        fig_robustness(pd.read_csv(drift_file), cfg, out_dir / "c3vd_robustness.png")
+        fig_robustness(pd.read_csv(drift_file), cfg, out_dir / "c3vd_robustness.png", lang)
         done.append("c3vd_robustness.png")
     print(f"-> {out_dir.relative_to(REPO_ROOT)}/ : " + ", ".join(done))
 

@@ -232,3 +232,20 @@ Couleurs, ordre et noms des méthodes : section `figures` de `configs/default.ya
 | `c3vd_error_vs_baseline.png` | Erreur de direction de t en fonction de la distance parcourue. Trait gris = l'erreur que produirait à elle seule une erreur de position de 0,36 mm (écart médian vérité terrain / PnP). Les méthodes profondes suivent cette courbe : sur les petits déplacements, l'erreur vient surtout de la vérité terrain. SIFT est au-dessus partout |
 | `c3vd_robustness.png` | AUC@10 C3VD par méthode sur 3 ensembles de paires : toutes, sans les paires à plus de 100 images d'écart, sans la vidéo `trans_t2_c` (`scripts/checks/c3vd_drift_check.py`, à lancer avant `05_figures.py`). Le classement ne change pas et SIFT reste loin ; sans `trans_t2_c`, les 3 méthodes profondes sont presque à égalité |
 | `c3vd_failures.png` | Galerie de 12 échecs (erreur > 10°). À gauche, « SIFT seul rate » (153 paires sur 450) : 20 à 43 matches, beaucoup de faux. À droite, « toutes les méthodes ratent » (15 paires, toutes dans `trans_t2_c`, niveau facile) : les matches RoMa sont visuellement justes et cohérents (> 1500 inliers sur 2048), mais en désaccord avec la vérité terrain (vert = d'accord avec elle). Ces paires associent le début et la fin de la vidéo (plus de 100 images d'écart) et ~1 mm de déplacement |
+
+### Version anglaise (kit des slides en anglais, 21 nov)
+
+Mêmes figures et tableaux avec des textes en anglais (mêmes chiffres, point décimal), dans des
+sous-dossiers `en/` : `results/figures/en/`, `results/tables/en/`, `results/figures/checks/en/`.
+Commandes, dans l'ordre, puis le kit `results/slides_kit_en.zip` (tout en anglais, avec `README.txt`) :
+
+```bash
+python scripts/01_make_pairs.py --plot-only --lang en   # histogramme seul, ne refait pas les paires
+python scripts/04_metrics.py --lang en                  # final_table, domain_gap.tex
+python scripts/checks/c3vd_drift_check.py --lang en
+python scripts/05_figures.py --lang en
+python scripts/06_failures.py --lang en
+python scripts/checks/matchers_check.py --lang en       # relance les 4 réseaux sur 2 paires (GPU, ~1 min)
+python scripts/checks/c3vd_check.py --lang en           # seulement les images avant / après
+python scripts/07_slides_kit.py --lang en
+```

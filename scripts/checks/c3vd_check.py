@@ -9,9 +9,11 @@
    voit le signe de la translation. On compare aussi les deux ordres possibles de la matrice S.
 4. Lignes épipolaires de la vérité terrain sur 2 paires.
 
-Figures dans results/figures/checks/. Usage : python scripts/checks/c3vd_check.py
+Figures dans results/figures/checks/. Usage : python scripts/checks/c3vd_check.py [--lang en]
+(en : refait seulement les images avant / après (1.) avec des légendes anglaises -> results/figures/checks/en/)
 """
 
+import argparse
 import copy
 
 import cv2
@@ -23,6 +25,7 @@ from posebench.datasets.c3vd_undistort import load_omni_calibration, pixel_to_ra
 from posebench.estimate import estimate_relative_pose
 from posebench.matchers.sift import SiftMatcher
 from posebench.geometry import relative_pose_from_cam_to_world, rotation_error_deg, translation_error_deg
+from posebench.plotting import LANGS, lang_dir
 
 # Paramètres de ce contrôle ponctuel (pas des réglages du benchmark)
 VIDEO = "trans_t2_a"
@@ -57,16 +60,22 @@ def skew(t):
     return np.array([[0, -t[2], t[1]], [t[2], 0, -t[0]], [-t[1], t[0], 0]])
 
 
-def save_before_after(video, processed_dir):
+# légendes des images avant / après (police OpenCV : pas d'accents ni de « ° »)
+BEFORE_AFTER_TEXT = {"fr": ("brute (fisheye)", "corrigee (pinhole 90 deg)"),
+                     "en": ("raw (fisheye)", "undistorted (pinhole 90 deg)")}
+
+
+def save_before_after(video, processed_dir, out_dir=OUT_DIR, lang="fr"):
+    left, right = BEFORE_AFTER_TEXT[lang]
     for i in FRAMES_BEFORE_AFTER:
         raw = cv2.imread(str(video["images"][i]))
         fixed = cv2.imread(str(processed_dir / f"{i:04d}.png"))
         h = fixed.shape[0]
         raw = cv2.resize(raw, (round(raw.shape[1] * h / raw.shape[0]), h))
         canvas = np.hstack([raw, np.full((h, 20, 3), 255, np.uint8), fixed])
-        cv2.putText(canvas, "brute (fisheye)", (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.5, (255, 255, 255), 3)
-        cv2.putText(canvas, "corrigee (pinhole 90 deg)", (raw.shape[1] + 40, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.5, (255, 255, 255), 3)
-        cv2.imwrite(str(OUT_DIR / f"c3vd_undistort_{i:04d}.png"), canvas)
+        cv2.putText(canvas, left, (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.5, (255, 255, 255), 3)
+        cv2.putText(canvas, right, (raw.shape[1] + 40, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.5, (255, 255, 255), 3)
+        cv2.imwrite(str(out_dir / f"c3vd_undistort_{i:04d}.png"), canvas)
 
 
 def convention_test(cfg, video, processed_dir, K):
@@ -149,6 +158,9 @@ def epipolar_figure(cfg, video, processed_dir, K):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--lang", choices=LANGS, default="fr", help="en : seulement les images avant / après")
+    lang = parser.parse_args().lang
     cfg = load_config()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     video = load_video(REPO_ROOT / cfg["c3vd"]["raw_dir"] / VIDEO)
@@ -156,6 +168,12 @@ def main():
     K = np.loadtxt(processed_dir / "K.txt")
     calib = load_omni_calibration(REPO_ROOT / cfg["c3vd"]["calibration"])
 
+    if lang != "fr":
+        out_dir = lang_dir(OUT_DIR, lang)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        save_before_after(video, processed_dir, out_dir, lang)
+        print(f"-> {out_dir}/c3vd_undistort_*.png")
+        return
     save_before_after(video, processed_dir)
     convention_test(cfg, video, processed_dir, K)
     depth_transfer_test(cfg, video, calib)

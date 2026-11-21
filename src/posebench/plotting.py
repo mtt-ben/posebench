@@ -39,9 +39,31 @@ def label(cfg, method):
     return cfg["figures"]["method_labels"][method]
 
 
+LANGS = ("fr", "en")  # langues des figures et tableaux (slides en français ou en anglais)
+
+
+def num(value, decimals=1, lang="fr"):
+    """Nombre formaté pour une figure : virgule décimale en français, point en anglais ; vrai signe moins."""
+    text = f"{value:.{decimals}f}".replace("-", "−")
+    return text.replace(".", ",") if lang == "fr" else text
+
+
 def fr(value, decimals=1):
     """Nombre au format français (virgule décimale, vrai signe moins)."""
-    return f"{value:.{decimals}f}".replace(".", ",").replace("-", "−")
+    return num(value, decimals, "fr")
+
+
+def lang_dir(base, lang):
+    """Dossier de sortie d'une langue : `base` pour le français, `base/en` pour l'anglais."""
+    if lang not in LANGS:
+        raise ValueError(f"langue inconnue : {lang} (attendu : {LANGS})")
+    return base if lang == "fr" else base / "en"
+
+
+def level_label(cfg, level, lang="fr"):
+    """Nom affiché d'un niveau de difficulté (« all » = tous niveaux)."""
+    labels = cfg["figures"]["level_labels" if lang == "fr" else "level_labels_en"]
+    return labels.get(level, {"fr": "tous", "en": "all"}[lang])
 
 
 def spread_labels(y, min_gap):

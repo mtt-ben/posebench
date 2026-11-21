@@ -12,7 +12,9 @@ Pour chaque méthode :
    avec la vraie pose (distance à la ligne épipolaire < 3 px), temps (2e passage, après « chauffe »)
    et pic de mémoire GPU ; dessin dans results/figures/checks/matches_<méthode>_<dataset>.png.
 
-Usage : python scripts/checks/matchers_check.py [--methods sift roma ...]
+Usage : python scripts/checks/matchers_check.py [--methods sift roma ...] [--lang en]
+(en : titres des dessins en anglais -> results/figures/checks/en/ ; les matchers sont relancés, donc
+le temps affiché peut différer légèrement de la version française)
 """
 
 import argparse
@@ -23,12 +25,15 @@ import numpy as np
 
 from posebench.config import REPO_ROOT, load_config
 from posebench.geometry import epipolar_distance_px
-from posebench.plotting import match_canvas
+from posebench.plotting import LANGS, lang_dir, match_canvas
 from posebench.loading import load_pair, read_pairs, subset_per_level
 from posebench.matchers import MATCHERS, build_matcher
 
 OUT_DIR = REPO_ROOT / "results" / "figures" / "checks"
 EPI_PX = 3.0  # seuil « compatible avec la vraie pose »
+# titre des dessins (police OpenCV : pas d'accents)
+TITLE = {"fr": "{method} | {pid} | {n} matches, {pct:.0f} % compatibles avec la vraie pose (vert, < {px:.0f} px) | {dt:.2f} s",
+         "en": "{method} | {pid} | {n} matches, {pct:.0f} % consistent with the true pose (green, < {px:.0f} px) | {dt:.2f} s"}
 
 
 def draw_matches(img1, img2, pts1, pts2, good, title, out, n_max=300, seed=0):
@@ -74,9 +79,11 @@ def homography_test(matcher, img, angle_deg, scale, shift):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--methods", nargs="+", default=list(MATCHERS), choices=list(MATCHERS))
+    parser.add_argument("--lang", choices=LANGS, default="fr", help="langue des titres des dessins")
     args = parser.parse_args()
     cfg = load_config()
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_dir = lang_dir(OUT_DIR, args.lang)
+    out_dir.mkdir(parents=True, exist_ok=True)
     rows = {ds: subset_per_level(read_pairs(cfg, ds), 5, cfg["seed"]) for ds in ["eth3d", "c3vd"]}
     pairs = {ds: load_pair(df[df["level"] == "medium"].iloc[0], cfg) for ds, df in rows.items()}
     ids = {ds: df[df["level"] == "medium"].iloc[0]["pair_id"] for ds, df in rows.items()}
@@ -96,10 +103,10 @@ def main():
             good = d < EPI_PX
             print(f"  {ds:5s} {ids[ds]} : {len(d)} matches, {100 * good.mean() if len(d) else 0:.0f} % à < {EPI_PX:.0f} px "
                   f"de leur ligne épipolaire, temps {dt:.3f} s, mémoire GPU {mem:.0f} Mo")
-            title = (f"{method} | {ids[ds]} | {len(d)} matches, {100 * good.mean() if len(d) else 0:.0f} % compatibles "
-                     f"avec la vraie pose (vert, < {EPI_PX:.0f} px) | {dt:.2f} s")
+            title = TITLE[args.lang].format(method=method, pid=ids[ds], n=len(d), px=EPI_PX, dt=dt,
+                                            pct=100 * good.mean() if len(d) else 0)
             draw_matches(data["img1"], data["img2"], out["pts1"], out["pts2"], good, title,
-                         OUT_DIR / f"matches_{method}_{ds}.png")
+                         out_dir / f"matches_{method}_{ds}.png")
         del matcher
 
 

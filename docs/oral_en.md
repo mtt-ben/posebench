@@ -5,7 +5,7 @@
 > (no results at all), **part 2 = analysis of the results, hypothesis by hypothesis**. All numbers come from
 > `results/tables/` (full run of 11 Nov, 450 pairs per dataset, frozen config) and from the
 > `c3vd_drift_check.csv` check of 19 Nov; re-check them if anything is re-run.
-> Files for the slides: `results/slides_kit.zip` (`python scripts/07_slides_kit.py`).
+> Files for the slides: `results/slides_kit_en.zip`, everything in English (`python scripts/07_slides_kit.py --lang en`; French kit: `results/slides_kit.zip`).
 > If `docs/oral.md` changes, update this file too.
 
 ## Storyline
@@ -40,7 +40,7 @@ They come from the project proposal (`docs/plan_projet.md`, section 2), rephrase
 
 | # | Title | Message | Visual | Time |
 |---|---|---|---|---|
-| 1 | Deep matchers and endoscopy: does the advantage survive the domain shift? | Topic and question in one sentence. | `exemple_eth3d_*.jpg` and `exemple_c3vd_*_brute.jpg` side by side | 0:20 |
+| 1 | Deep matchers and endoscopy: does the advantage survive the domain shift? | Topic and question in one sentence. | `example_eth3d_*.jpg` and `example_c3vd_*_raw.jpg` side by side | 0:20 |
 | 2 | Why estimate the endoscope's motion? | Recovering the camera motion between two images is the basis of 3D reconstruction and navigation in the colon. Recent methods are trained on photos of streets and buildings. Do they work in a colon (little texture, reflections, fisheye)? | Raw C3VD image | 0:50 |
 | 3 | Four initial hypotheses | The H1-H4 table above, short version: one line per hypothesis + "what we should see if it is true". Say explicitly: "I will check each of them in the second part." | Text (2-column table: hypothesis / prediction) | 1:10 |
 | 4 | Method: four matchers, one pipeline | 4 methods from three families: hand-crafted detector (SIFT, 2004), learned detector (SuperPoint+LightGlue), detector-free (LoFTR semi-dense, RoMa dense). Published weights, no retraining. Everything else is identical: 1024 px images, at most 2048 matches, same RANSAC, same ground truth. Measure: rotation error and translation **direction** error, summarised by the **AUC@10°**; **domain gap** = AUC C3VD − AUC ETH3D. | `pipeline.png`; optionally 1 thumbnail `matches_roma_c3vd.png` to show what a "match" is | 1:10 |
@@ -175,8 +175,8 @@ scientific decisions: datasets, pair criteria, metrics, settings. I checked each
 
 - [ ] Check the training data of LoFTR, LightGlue and RoMa (question 6).
 - [ ] Check the course policy on AI (question 10).
-- [x] Pipeline diagram with the right settings: `pipeline.png` in `results/slides_kit.zip`.
-- [ ] Make the slides from `results/slides_kit.zip` (see `LISEZMOI.txt` inside).
+- [x] Pipeline diagram with the right settings: `pipeline.png` in `results/slides_kit_en.zip`.
+- [ ] Make the slides from `results/slides_kit_en.zip` (see `README.txt` inside).
 - [ ] Pick 2-3 thumbnails from `c3vd_failures.png` for slide 9.
 - [ ] Rehearse out loud and time it (target: 9 min 30).
 - [ ] Upload the PDF to Moodle before 9 am on 25 Nov.

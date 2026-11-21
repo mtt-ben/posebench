@@ -68,6 +68,7 @@ figures:
   method_colors: {roma: "#2a78d6", loftr: "#eb6834", sp_lightglue: "#1baf7a", sift: "#eda100"}
   dataset_labels: {eth3d: ETH3D, c3vd: C3VD}
   level_labels: {easy: facile, medium: moyen, hard: difficile}
+  level_labels_en: {easy: easy, medium: medium, hard: hard}   # version anglaise (option --lang en)
   curve_max_deg: 20        # courbes cumulées tracées de 0 à 20° (le plus grand seuil d'AUC)
   dpi: 200
   gallery:

@@ -155,6 +155,16 @@
   LISEZMOI.txt (quel fichier sur quelle slide, couleurs, crédits des datasets).
 - 21 nov 2026 : `docs/oral_en.md` = traduction anglaise de `docs/oral.md` (v2), chiffres avec point décimal ;
   ajoutée au kit (`07_slides_kit.py`). Si `oral.md` change, mettre aussi à jour `oral_en.md`.
+- 21 nov 2026 : **kit des slides entièrement en anglais** -> `results/slides_kit_en.zip` (dézippé dans
+  `results/slides_kit_en/`, non versionné) : figures, dessins de matches, correction fisheye, schéma du pipeline,
+  tableaux (CSV + LaTeX, point décimal), noms de dossiers et de fichiers, `README.txt`, `oral_en.md`. Option
+  `--lang en` ajoutée à 01 (`--plot-only`), 04, 05, 06, `c3vd_drift_check`, `matchers_check`, `c3vd_check`,
+  07 ; sorties dans des sous-dossiers `en/` ; commandes dans `results/README.md`. Textes FR inchangés (figures
+  et tableaux FR identiques à l'octet près). `plotting.py` : `num`, `lang_dir`, `level_label` (+ 2 tests) ;
+  config : `figures.level_labels_en`. **60 tests passent.** Figures anglaises regardées par Claude (toutes sauf
+  6 des 8 dessins de matches) ; pas encore par l'utilisateur. Les dessins de matches anglais viennent d'un
+  nouveau passage des réseaux (reproductibilité vérifiée le 11 nov, comparaison au FR non faite) ; temps affichés
+  pouvant différer un peu du FR.
 
 ## Reste
 - ~~Recalcul C3VD sans la dérive~~ **fait le 19 nov** (`scripts/checks/c3vd_drift_check.py`,

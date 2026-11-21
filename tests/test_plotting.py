@@ -1,8 +1,12 @@
 """Tests de plotting.py : placement des étiquettes sans chevauchement, format des nombres."""
 
-import numpy as np
+from pathlib import Path
 
-from posebench.plotting import fr, spread_labels
+import numpy as np
+import pytest
+
+from posebench.config import load_config
+from posebench.plotting import fr, lang_dir, level_label, num, spread_labels
 
 
 def test_spread_labels_keeps_far_labels_and_separates_close_ones():
@@ -16,3 +20,20 @@ def test_spread_labels_keeps_far_labels_and_separates_close_ones():
 def test_fr_format():
     assert fr(-24.44) == "−24,4"
     assert fr(2.0, 2) == "2,00"
+
+
+def test_num_english_uses_point():
+    assert num(-24.44, 1, "en") == "−24.4"
+    assert num(2.0, 2, "fr") == "2,00"
+
+
+def test_lang_dir_and_level_label():
+    base = Path("results/figures")
+    assert lang_dir(base, "fr") == base
+    assert lang_dir(base, "en") == base / "en"
+    with pytest.raises(ValueError):
+        lang_dir(base, "de")
+    cfg = load_config()
+    assert level_label(cfg, "easy", "fr") == "facile"
+    assert level_label(cfg, "easy", "en") == "easy"
+    assert level_label(cfg, "all", "en") == "all"
