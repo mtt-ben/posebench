@@ -54,7 +54,7 @@ def kit_files(lang):
     return [
         *[(REPO_ROOT / "docs" / f, ".") for f in k["oral"]],
         *[(fig / f, k["results"]) for f in
-          ["auc_curves.png", "domain_gap.png", "auc_by_level.png", "c3vd_failures.png",
+          ["auc_curves.png", "auc_curves_eth3d.png", "auc_curves_c3vd.png", "domain_gap.png", "auc_by_level.png", "c3vd_failures.png",
            "c3vd_error_vs_baseline.png", "c3vd_robustness.png", "pairs_histograms.png"]],
         *[(checks / f"matches_{m}_{ds}.png", k["methods"])
           for ds in ["c3vd", "eth3d"] for m in ["sift", "sp_lightglue", "loftr", "roma"]],
@@ -165,8 +165,9 @@ QUEL FICHIER SUR QUELLE SLIDE (plan en 2 parties, détails dans oral.md)
   5  Données ............... 1_figures_resultats/pairs_histograms.png
                              + 2_figures_methodes/c3vd_undistort_0035.png (avant / après correction)
  PARTIE 2 — ANALYSE, UNE HYPOTHÈSE PAR SLIDE
-  6  H1 (ETH3D) ............ 1_figures_resultats/auc_curves.png (panneau ETH3D)
-  7  H2 (dégradation) ...... 1_figures_resultats/auc_curves.png (panneau C3VD) + domain_gap.png
+  6  H1 (ETH3D) ............ 1_figures_resultats/auc_curves_eth3d.png
+  7  H2 (dégradation) ...... 1_figures_resultats/auc_curves_c3vd.png + domain_gap.png
+                             (auc_curves.png = les deux côte à côte, si on préfère une seule image)
   8  H3 (sans détecteur) ... 1_figures_resultats/domain_gap.png puis c3vd_robustness.png
   9  H4 (mouvements, reflets) 1_figures_resultats/auc_by_level.png
                              + 2-3 vignettes recadrées de 1_figures_resultats/c3vd_failures.png
@@ -205,8 +206,9 @@ WHICH FILE ON WHICH SLIDE (2-part plan, details in oral_en.md)
   5  Data .................. 1_result_figures/pairs_histograms.png
                              + 2_method_figures/c3vd_undistort_0035.png (before / after correction)
  PART 2 — ANALYSIS, ONE HYPOTHESIS PER SLIDE
-  6  H1 (ETH3D) ............ 1_result_figures/auc_curves.png (ETH3D panel)
-  7  H2 (degradation) ...... 1_result_figures/auc_curves.png (C3VD panel) + domain_gap.png
+  6  H1 (ETH3D) ............ 1_result_figures/auc_curves_eth3d.png
+  7  H2 (degradation) ...... 1_result_figures/auc_curves_c3vd.png + domain_gap.png
+                             (auc_curves.png = both side by side, if you prefer a single image)
   8  H3 (detector-free) .... 1_result_figures/domain_gap.png then c3vd_robustness.png
   9  H4 (motions, reflections) 1_result_figures/auc_by_level.png
                              + 2-3 cropped thumbnails from 1_result_figures/c3vd_failures.png

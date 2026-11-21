@@ -165,6 +165,9 @@
   6 des 8 dessins de matches) ; pas encore par l'utilisateur. Les dessins de matches anglais viennent d'un
   nouveau passage des réseaux (reproductibilité vérifiée le 11 nov, comparaison au FR non faite) ; temps affichés
   pouvant différer un peu du FR.
+- 22 nov 2026 : `auc_curves.png` aussi en **deux images séparées** (`auc_curves_eth3d.png`, `auc_curves_c3vd.png`,
+  FR et EN, même échelle 0-100 %) pour les slides 6 et 7 ; ajoutées aux deux kits ; `oral.md` / `oral_en.md` et
+  `LISEZMOI.txt` / `README.txt` mis à jour. Figure double inchangée (octet près). Regardées : C3VD EN, ETH3D FR.
 
 ## Reste
 - ~~Recalcul C3VD sans la dérive~~ **fait le 19 nov** (`scripts/checks/c3vd_drift_check.py`,

@@ -5,6 +5,8 @@
    ETH3D | C3VD. L'AUC@x est l'aire sous cette courbe entre 0 et x, divisée par x. Sur C3VD, courbe
    grise = désaccord entre la vérité terrain et une pose PnP indépendante (profondeur + matches RoMa,
    scripts/checks/c3vd_gt_precision.py) : ordre de grandeur du bruit de la vérité terrain ;
+   + auc_curves_eth3d.png et auc_curves_c3vd.png : les mêmes panneaux en deux images séparées (une slide
+   par dataset), même échelle verticale (0-100 %) pour pouvoir les comparer ;
 2. domain_gap.png : écart de domaine par méthode (AUC@10 C3VD − AUC@10 ETH3D, en points) ;
 3. auc_by_level.png : AUC@10 par niveau de difficulté, ETH3D | C3VD ;
 5. c3vd_robustness.png (si results/tables/c3vd_drift_check.csv existe) : AUC@10 C3VD de chaque méthode
@@ -39,6 +41,7 @@ TEXT = {
         pose_error_axis="Erreur de pose (°), max(rotation, direction de t)",
         pairs_below="Paires sous l'erreur (%)",
         curves_title="Part des paires bien estimées en fonction de l'erreur tolérée   (entre parenthèses : AUC@10°)",
+        curves_title_single="Part des paires bien estimées selon l'erreur tolérée\n(entre parenthèses : AUC@10°)",
         gap_bar="{v} points   ({a} → {b})",
         gap_axis="Écart de domaine = AUC@10° C3VD − AUC@10° ETH3D (points de %)",
         gap_title="Perte d'AUC@10° en passant des photos naturelles à l'endoscopie",
@@ -59,6 +62,7 @@ TEXT = {
         pose_error_axis="Pose error (°), max(rotation, direction of t)",
         pairs_below="Pairs below the error (%)",
         curves_title="Fraction of correctly estimated pairs vs. tolerated error   (in brackets: AUC@10°)",
+        curves_title_single="Fraction of correctly estimated pairs vs. tolerated error\n(in brackets: AUC@10°)",
         gap_bar="{v} points   ({a} → {b})",
         gap_axis="Domain gap = AUC@10° C3VD − AUC@10° ETH3D (percentage points)",
         gap_title="AUC@10° lost when going from natural photos to endoscopy",
@@ -108,39 +112,57 @@ def end_labels(ax, x_end, ys, texts, colors, min_gap, x_pad):
                     arrowprops=dict(arrowstyle="-", color=c, lw=1, shrinkA=0, shrinkB=2))
 
 
-def fig_auc_curves(poses, metrics, gt_noise, cfg, out, lang="fr"):
+def draw_auc_panel(ax, poses, metrics, gt_noise, cfg, ds, lang):
+    """Un panneau de courbes cumulées (un dataset), avec l'AUC@10 au bout de chaque courbe."""
     fcfg, txt = cfg["figures"], TEXT[lang]
     x = np.linspace(0, fcfg["curve_max_deg"], 801)
+    d = poses[poses["dataset"] == ds]
+    ms = methods(cfg, d["method"])
+    ends, texts = [], []
+    for m in ms:
+        y = cumulative(d.loc[d["method"] == m, "pose_error_deg"], x)
+        ax.plot(x, y, color=color(cfg, m), lw=2.2, label=label(cfg, m))
+        auc = auc10(metrics, ds, m, "all")
+        ends.append(y[-1])
+        texts.append(f"{label(cfg, m)}  ({num(100 * auc, 1, lang)})")
+    if ds == "c3vd" and gt_noise is not None:
+        y = cumulative(gt_noise, x)
+        ax.plot(x, y, color=MUTED, lw=1.8, ls="--")
+        i = np.searchsorted(y, 50)
+        ax.annotate(txt["gt_noise"], xy=(x[i], 50), xytext=(x[i] + 2.2, 30), fontsize=11,
+                    color=MUTED, arrowprops=dict(arrowstyle="-", color=MUTED, lw=0.8))
+    end_labels(ax, x[-1], ends, texts, [color(cfg, m) for m in ms], min_gap=6.5, x_pad=1.0)
+    for t in cfg["metrics"]["auc_thresholds"]:
+        ax.axvline(t, color=GRID, lw=1.4, zorder=0)
+    ax.set_title(fcfg["dataset_labels"][ds], loc="left", fontweight="bold")
+    ax.set_xlim(0, fcfg["curve_max_deg"])
+    ax.set_ylim(0, 101)
+    ax.set_xticks([0, 5, 10, 15, 20])
+    ax.set_xlabel(txt["pose_error_axis"])
+
+
+def fig_auc_curves(poses, metrics, gt_noise, cfg, out, lang="fr"):
+    """Les deux datasets côte à côte."""
+    txt = TEXT[lang]
     fig, axes = plt.subplots(1, 2, figsize=(13, 5), sharey=True)
     for ax, ds in zip(axes, DATASETS):
-        d = poses[poses["dataset"] == ds]
-        ms = methods(cfg, d["method"])
-        ends, texts = [], []
-        for m in ms:
-            y = cumulative(d.loc[d["method"] == m, "pose_error_deg"], x)
-            ax.plot(x, y, color=color(cfg, m), lw=2.2, label=label(cfg, m))
-            auc = auc10(metrics, ds, m, "all")
-            ends.append(y[-1])
-            texts.append(f"{label(cfg, m)}  ({num(100 * auc, 1, lang)})")
-        if ds == "c3vd" and gt_noise is not None:
-            y = cumulative(gt_noise, x)
-            ax.plot(x, y, color=MUTED, lw=1.8, ls="--")
-            i = np.searchsorted(y, 50)
-            ax.annotate(txt["gt_noise"], xy=(x[i], 50), xytext=(x[i] + 2.2, 30), fontsize=11,
-                        color=MUTED, arrowprops=dict(arrowstyle="-", color=MUTED, lw=0.8))
-        end_labels(ax, x[-1], ends, texts, [color(cfg, m) for m in ms], min_gap=6.5, x_pad=1.0)
-        for t in cfg["metrics"]["auc_thresholds"]:
-            ax.axvline(t, color=GRID, lw=1.4, zorder=0)
-        ax.set_title(fcfg["dataset_labels"][ds], loc="left", fontweight="bold")
-        ax.set_xlim(0, fcfg["curve_max_deg"])
-        ax.set_ylim(0, 101)
-        ax.set_xticks([0, 5, 10, 15, 20])
-        ax.set_xlabel(txt["pose_error_axis"])
+        draw_auc_panel(ax, poses, metrics, gt_noise, cfg, ds, lang)
     axes[0].set_ylabel(txt["pairs_below"])
-    fig.suptitle(txt["curves_title"],
-                 x=0.06, ha="left", fontsize=14, color=MUTED)
+    fig.suptitle(txt["curves_title"], x=0.06, ha="left", fontsize=14, color=MUTED)
     fig.tight_layout(w_pad=5)
-    fig.savefig(out, dpi=fcfg["dpi"])
+    fig.savefig(out, dpi=cfg["figures"]["dpi"])
+    plt.close(fig)
+
+
+def fig_auc_curves_single(poses, metrics, gt_noise, cfg, ds, out, lang="fr"):
+    """Un seul dataset par image (même taille de panneau et même échelle que la figure double)."""
+    txt = TEXT[lang]
+    fig, ax = plt.subplots(figsize=(7.5, 5))
+    draw_auc_panel(ax, poses, metrics, gt_noise, cfg, ds, lang)
+    ax.set_ylabel(txt["pairs_below"])
+    fig.suptitle(txt["curves_title_single"], x=0.02, ha="left", fontsize=13, color=MUTED)
+    fig.tight_layout()
+    fig.savefig(out, dpi=cfg["figures"]["dpi"])
     plt.close(fig)
 
 
@@ -281,9 +303,11 @@ def main():
     gt_noise = None if gt is None else np.maximum(gt["pnp_vs_gt_R_deg"], gt["pnp_vs_gt_t_deg"])
 
     fig_auc_curves(poses, metrics, gt_noise, cfg, out_dir / "auc_curves.png", lang)
+    for ds in DATASETS:
+        fig_auc_curves_single(poses, metrics, gt_noise, cfg, ds, out_dir / f"auc_curves_{ds}.png", lang)
     fig_domain_gap(gaps, cfg, out_dir / "domain_gap.png", lang)
     fig_auc_by_level(metrics, cfg, out_dir / "auc_by_level.png", lang)
-    done = ["auc_curves.png", "domain_gap.png", "auc_by_level.png"]
+    done = ["auc_curves.png", "auc_curves_eth3d.png", "auc_curves_c3vd.png", "domain_gap.png", "auc_by_level.png"]
     if gt is not None:
         fig_error_vs_baseline(poses, cfg, float(gt["pnp_vs_gt_pos_mm"].median()),
                               out_dir / "c3vd_error_vs_baseline.png", lang)

@@ -227,6 +227,7 @@ Couleurs, ordre et noms des méthodes : section `figures` de `configs/default.ya
 | Fichier | Comment la lire |
 |---|---|
 | `auc_curves.png` | Pour chaque erreur tolérée x (axe horizontal), la part des paires dont l'erreur de pose est sous x. Plus la courbe monte vite, mieux c'est. L'AUC@10 (entre parenthèses) = aire sous la courbe de 0 à 10°, divisée par 10. Sur C3VD, **trait gris pointillé = désaccord entre la vérité terrain et une pose PnP indépendante** : ordre de grandeur du bruit de la vérité terrain. RoMa et LoFTR collent à cette courbe, donc à C3VD on ne peut pas mesurer mieux qu'eux |
+| `auc_curves_eth3d.png`, `auc_curves_c3vd.png` | Les deux panneaux de `auc_curves.png` en images séparées (une slide par dataset), même échelle verticale |
 | `domain_gap.png` | Perte d'AUC@10 entre ETH3D et C3VD, par méthode. SIFT perd 2 fois plus que les méthodes profondes |
 | `auc_by_level.png` | AUC@10 par niveau. ETH3D : presque plat pour les méthodes profondes (dataset saturé). C3VD : les paires « faciles » (1-3 mm) ont les **moins bons** scores : voir la figure suivante |
 | `c3vd_error_vs_baseline.png` | Erreur de direction de t en fonction de la distance parcourue. Trait gris = l'erreur que produirait à elle seule une erreur de position de 0,36 mm (écart médian vérité terrain / PnP). Les méthodes profondes suivent cette courbe : sur les petits déplacements, l'erreur vient surtout de la vérité terrain. SIFT est au-dessus partout |
