@@ -168,6 +168,10 @@
 - 22 nov 2026 : `auc_curves.png` aussi en **deux images séparées** (`auc_curves_eth3d.png`, `auc_curves_c3vd.png`,
   FR et EN, même échelle 0-100 %) pour les slides 6 et 7 ; ajoutées aux deux kits ; `oral.md` / `oral_en.md` et
   `LISEZMOI.txt` / `README.txt` mis à jour. Figure double inchangée (octet près). Regardées : C3VD EN, ETH3D FR.
+- 24 nov 2026 : courbe grise « bruit de la vérité terrain » **retirée des courbes d'AUC C3VD anglaises**
+  (`auc_curves_c3vd.png` et panneau C3VD de `auc_curves.png`, dans `results/figures/en/` et le kit EN) ;
+  réglage `figures.gt_noise_curve: {fr: true, en: false}`. Figures FR inchangées (octet près). `oral_en.md`
+  (slide 7) : le bruit (~2°) est cité à l'oral, plus montré sur la figure. Kit EN refait et redézippé.
 
 ## Reste
 - ~~Recalcul C3VD sans la dérive~~ **fait le 19 nov** (`scripts/checks/c3vd_drift_check.py`,

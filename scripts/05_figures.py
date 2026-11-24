@@ -4,7 +4,8 @@
 1. auc_curves.png : courbes cumulées « part des paires dont l'erreur de pose est < x » (0 à 20°),
    ETH3D | C3VD. L'AUC@x est l'aire sous cette courbe entre 0 et x, divisée par x. Sur C3VD, courbe
    grise = désaccord entre la vérité terrain et une pose PnP indépendante (profondeur + matches RoMa,
-   scripts/checks/c3vd_gt_precision.py) : ordre de grandeur du bruit de la vérité terrain ;
+   scripts/checks/c3vd_gt_precision.py) : ordre de grandeur du bruit de la vérité terrain (affichée ou non
+   selon la langue : figures.gt_noise_curve dans la config ; retirée de la version anglaise) ;
    + auc_curves_eth3d.png et auc_curves_c3vd.png : les mêmes panneaux en deux images séparées (une slide
    par dataset), même échelle verticale (0-100 %) pour pouvoir les comparer ;
 2. domain_gap.png : écart de domaine par méthode (AUC@10 C3VD − AUC@10 ETH3D, en points) ;
@@ -125,7 +126,7 @@ def draw_auc_panel(ax, poses, metrics, gt_noise, cfg, ds, lang):
         auc = auc10(metrics, ds, m, "all")
         ends.append(y[-1])
         texts.append(f"{label(cfg, m)}  ({num(100 * auc, 1, lang)})")
-    if ds == "c3vd" and gt_noise is not None:
+    if ds == "c3vd" and gt_noise is not None and fcfg["gt_noise_curve"][lang]:
         y = cumulative(gt_noise, x)
         ax.plot(x, y, color=MUTED, lw=1.8, ls="--")
         i = np.searchsorted(y, 50)

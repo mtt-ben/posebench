@@ -69,6 +69,8 @@ figures:
   dataset_labels: {eth3d: ETH3D, c3vd: C3VD}
   level_labels: {easy: facile, medium: moyen, hard: difficile}
   level_labels_en: {easy: easy, medium: medium, hard: hard}   # version anglaise (option --lang en)
+  # courbe grise « bruit de la vérité terrain » sur les courbes d'AUC C3VD, par langue (retirée des slides EN)
+  gt_noise_curve: {fr: true, en: false}
   curve_max_deg: 20        # courbes cumulées tracées de 0 à 20° (le plus grand seuil d'AUC)
   dpi: 200
   gallery:
