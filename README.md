@@ -1,7 +1,7 @@
 # posebench : matchers d'images et pose de caméra, photos naturelles contre endoscopie
 
-Projet individuel du cours de **reconstruction 3D** [nom exact du cours et établissement à compléter],
-automne 2026. Type de projet : **comparaison d'algorithmes** sur un même protocole.
+Projet individuel du cours **GBM6700E** (reconstruction 3D), programme de génie biomédical,
+**Polytechnique Montréal**, automne 2026. Type de projet : **comparaison d'algorithmes** sur un même protocole.
 Livrables : présentation orale (25 nov 2026) et rapport de 15 pages maximum (8 déc 2026).
 
 ## La question
