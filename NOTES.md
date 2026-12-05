@@ -180,6 +180,11 @@
   suit plus que `README.md`, `poses.csv` et `tables/` ; **toutes les figures sont ignorées** (refaites sans
   GPU avec 05, 06 et `scripts/checks/`). Fichiers retirés du suivi seulement (toujours sur le disque) ;
   l'historique git n'est pas réécrit (les anciens commits contiennent encore les figures, `.git` = 17 Mo).
+- 5 déc 2026 : `README.md` global (cours, question, résultats, limites, reproduction).
+- 5 déc 2026 : **fichiers anglais générés supprimés** à la demande de l'utilisateur : `results/figures/en/`,
+  `results/figures/checks/en/`, `results/tables/en/`, kit EN (`slides_kit_en.zip` et dossier), `docs/oral_en.md`,
+  et `oral_en.md` / `pipeline_en.png` du kit FR (kit FR refait, 28 Mo). Le code `--lang en` est gardé (non
+  testé depuis ; le kit EN n'aurait plus de plan d'oral). `07_slides_kit.py` ne réclame plus `oral_en.md`.
 
 ## Reste
 - ~~Recalcul C3VD sans la dérive~~ **fait le 19 nov** (`scripts/checks/c3vd_drift_check.py`,

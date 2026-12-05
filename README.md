@@ -89,7 +89,7 @@ python scripts/01_make_pairs.py        # -> data/pairs/*.csv
 python scripts/02_run_matchers.py      # matching (GPU, lourd, mis en cache)
 python scripts/03_estimate.py          # -> results/poses.csv
 python scripts/04_metrics.py           # -> results/tables/
-python scripts/05_figures.py           # -> results/figures/ (option --lang en)
+python scripts/05_figures.py           # -> results/figures/
 python scripts/06_failures.py          # galerie des échecs
 ```
 

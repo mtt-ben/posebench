@@ -7,7 +7,7 @@ Mis à jour le 11 novembre 2026 (étape 5 : runs complets).
 |---|---|---|
 | `figures/checks/` | Figures de **contrôle** (vérifier que le code et les données sont justes). Pas des résultats du projet. | Non : on les refait avec les commandes ci-dessous |
 | `matches/` | Matches sauvegardés : un dossier par méthode + empreinte des réglages (`settings.json` dedans) | Non (trop lourd) |
-| `figures/` (hors `checks/`) | Figures du projet (paires, AUC, écart de domaine, galerie...) en FR, et en EN dans `figures/en/` | Non (5 déc) : on les refait sans GPU avec les commandes ci-dessous |
+| `figures/` (hors `checks/`) | Figures du projet (paires, AUC, écart de domaine, galerie...) | Non (5 déc) : on les refait sans GPU avec les commandes ci-dessous |
 | `poses.csv`, `tables/` | Résultats du benchmark : **run complet du 11 nov, 450 paires par dataset x 4 méthodes** (3600 lignes), config figée. `tables/c3vd_gt_precision.csv` = contrôle de la vérité terrain C3VD (voir en bas) | Oui |
 
 ---
@@ -235,6 +235,9 @@ Couleurs, ordre et noms des méthodes : section `figures` de `configs/default.ya
 | `c3vd_failures.png` | Galerie de 12 échecs (erreur > 10°). À gauche, « SIFT seul rate » (153 paires sur 450) : 20 à 43 matches, beaucoup de faux. À droite, « toutes les méthodes ratent » (15 paires, toutes dans `trans_t2_c`, niveau facile) : les matches RoMa sont visuellement justes et cohérents (> 1500 inliers sur 2048), mais en désaccord avec la vérité terrain (vert = d'accord avec elle). Ces paires associent le début et la fin de la vidéo (plus de 100 images d'écart) et ~1 mm de déplacement |
 
 ### Version anglaise (kit des slides en anglais, 21 nov)
+
+**Fichiers anglais supprimés le 5 déc** (figures, tableaux, kit, `docs/oral_en.md`) ; l'option `--lang en`
+reste dans le code et les recrée avec les commandes ci-dessous (sauf `oral_en.md`).
 
 Mêmes figures et tableaux avec des textes en anglais (mêmes chiffres, point décimal), dans des
 sous-dossiers `en/` : `results/figures/en/`, `results/tables/en/`, `results/figures/checks/en/`.

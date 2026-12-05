@@ -1,6 +1,6 @@
 """Étape 7 : rassemble tout ce qu'il faut pour faire les slides -> results/slides_kit.zip.
 
-Contenu : docs/oral.md et docs/oral_en.md (plan, messages, questions ; FR et EN), les figures de résultats, des figures de contrôle
+Contenu : docs/oral.md (plan, messages, questions), les figures de résultats, des figures de contrôle
 (dessins de matches, correction du fisheye), deux images d'exemple (ETH3D, C3VD brute), un schéma du
 pipeline généré avec les réglages de configs/default.yaml, les tableaux (CSV + LaTeX) et un LISEZMOI.txt
 qui dit quel fichier va sur quelle slide. Les données brutes sont seulement LUES (copie réduite).
@@ -9,7 +9,7 @@ Avant : 04_metrics.py, 05_figures.py, 06_failures.py, checks/matchers_check.py, 
 checks/c3vd_drift_check.py. Usage : python scripts/07_slides_kit.py
 
 Version anglaise : python scripts/07_slides_kit.py --lang en -> results/slides_kit_en.zip (tout en anglais :
-oral_en.md, figures, tableaux, noms de dossiers, README.txt). Avant, refaire les versions anglaises :
+figures, tableaux, noms de dossiers, README.txt ; docs/oral_en.md supprimé le 5 déc). Avant, refaire les versions anglaises :
   python scripts/01_make_pairs.py --plot-only --lang en
   python scripts/04_metrics.py --lang en
   python scripts/checks/c3vd_drift_check.py --lang en
@@ -40,10 +40,10 @@ TABLES = REPO_ROOT / "results" / "tables"
 KIT = {
     "fr": dict(zip="slides_kit.zip", results="1_figures_resultats", methods="2_figures_methodes",
                examples="3_images_exemple", tables="4_tableaux", readme="LISEZMOI.txt",
-               example_prefix="exemple", raw_suffix="brute", oral=["oral.md", "oral_en.md"]),
+               example_prefix="exemple", raw_suffix="brute", oral=["oral.md"]),
     "en": dict(zip="slides_kit_en.zip", results="1_result_figures", methods="2_method_figures",
                examples="3_example_images", tables="4_tables", readme="README.txt",
-               example_prefix="example", raw_suffix="raw", oral=["oral_en.md"]),
+               example_prefix="example", raw_suffix="raw", oral=[]),
 }
 
 
@@ -148,7 +148,7 @@ def example_images(cfg, out_dir, lang="fr"):
 
 README = """KIT POUR LES SLIDES — oral du mercredi 25 novembre 2026 (PDF sur Moodle avant 9 h)
 Généré par scripts/07_slides_kit.py. Le plan complet, les messages et les 10 questions du jury
-sont dans oral.md (à lire en premier ; version anglaise : oral_en.md).
+sont dans oral.md (à lire en premier).
 
 COULEURS (les mêmes sur toutes les figures, à garder dans les slides) :
   RoMa bleu #2a78d6 · LoFTR orange #eb6834 · SP+LightGlue vert #1baf7a · SIFT jaune #eda100
@@ -159,7 +159,7 @@ QUEL FICHIER SUR QUELLE SLIDE (plan en 2 parties, détails dans oral.md)
   1  Titre ................. 3_images_exemple/{eth3d} + exemple_c3vd_trans_t2_a_0035_brute.jpg
   2  Pourquoi .............. 3_images_exemple/exemple_c3vd_trans_t2_a_0035_brute.jpg (fisheye)
   3  Hypothèses H1-H4 ...... texte seulement (tableau hypothèse / prédiction, voir oral.md)
-  4  Méthode ............... 3_images_exemple/pipeline.png (anglais : pipeline_en.png)
+  4  Méthode ............... 3_images_exemple/pipeline.png
                              option : 2_figures_methodes/matches_roma_c3vd.png (« ce qu'est un match »)
                              vert = match compatible avec la vraie pose (< 3 px), rouge = non
   5  Données ............... 1_figures_resultats/pairs_histograms.png
@@ -250,7 +250,6 @@ def main():
         ex.mkdir(parents=True, exist_ok=True)
         if lang == "fr":
             pipeline_figure(cfg, ex / "pipeline.png", "fr")
-            pipeline_figure(cfg, ex / "pipeline_en.png", "en")
         else:
             pipeline_figure(cfg, ex / "pipeline.png", "en")
         name_eth = example_images(cfg, ex, lang)
