@@ -17,6 +17,8 @@
 ## 2. Question de recherche
 Les matchers par apprentissage profond, entraînés sur des photos naturelles, gardent-ils leur avantage sur SIFT quand on passe à des images endoscopiques ? On mesure la précision de la **pose relative de caméra** (R et direction de t) sur un jeu de données naturel et un jeu médical.
 
+**Finalité (précisée par l'utilisateur le 2 déc 2026) :** l'intérêt des matchers denses (LoFTR, RoMa) est, à terme, de **reconstruire la surface du côlon** (correspondances partout, donc surface continue) puis de **simuler des déformations** pour un vrai côlon, bien plus déformable que le fantôme rigide de C3VD. Ce projet est la première marche : vérifier sur un cas rigide avec vérité terrain que ces correspondances restent fiables en endoscopie. Écrit dans le brouillon du rapport (sections 1, 5.3, 5.4, 6).
+
 **Hypothèse :** les matchers profonds battent SIFT sur images naturelles ; sur endoscopie tout le monde se dégrade, mais les méthodes sans détecteur (LoFTR, RoMa) se dégradent moins que SIFT. Reflets spéculaires et grands mouvements restent difficiles pour tous.
 
 ## 3. Méthodes comparées (toutes open source)

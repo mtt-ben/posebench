@@ -7,7 +7,7 @@ Mis à jour le 11 novembre 2026 (étape 5 : runs complets).
 |---|---|---|
 | `figures/checks/` | Figures de **contrôle** (vérifier que le code et les données sont justes). Pas des résultats du projet. | Non : on les refait avec les commandes ci-dessous |
 | `matches/` | Matches sauvegardés : un dossier par méthode + empreinte des réglages (`settings.json` dedans) | Non (trop lourd) |
-| `figures/pairs_histograms.png` | Répartition des paires par niveau (étape 3), utilisable dans le rapport | Oui |
+| `figures/` (hors `checks/`) | Figures du projet (paires, AUC, écart de domaine, galerie...) en FR, et en EN dans `figures/en/` | Non (5 déc) : on les refait sans GPU avec les commandes ci-dessous |
 | `poses.csv`, `tables/` | Résultats du benchmark : **run complet du 11 nov, 450 paires par dataset x 4 méthodes** (3600 lignes), config figée. `tables/c3vd_gt_precision.csv` = contrôle de la vérité terrain C3VD (voir en bas) | Oui |
 
 ---
@@ -222,7 +222,7 @@ Couleurs, ordre et noms des méthodes : section `figures` de `configs/default.ya
 | `tables/domain_gap.csv` / `.tex` | AUC@10 ETH3D, AUC@10 C3VD et leur différence, par méthode |
 | `tables/c3vd_failures.csv` | Les 12 paires de la galerie, avec les erreurs des 4 méthodes |
 
-### Figures (versionnées)
+### Figures (non versionnées, à refaire avec 05 et 06)
 
 | Fichier | Comment la lire |
 |---|---|

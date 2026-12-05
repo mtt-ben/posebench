@@ -14,8 +14,11 @@ __pycache__/
 .idea/
 .DS_Store
 
-# Contrôles visuels (régénérables avec scripts/checks/)
-results/figures/checks/
+# Figures (toutes régénérables sans GPU depuis poses.csv et le cache :
+# 05_figures.py, 06_failures.py, scripts/checks/ ; voir results/README.md).
+# Sur git, on ne garde de results/ que README.md, poses.csv et tables/.
+results/figures/*
+!results/figures/.gitkeep
 
 # Journaux des runs (régénérables)
 results/logs/
@@ -25,3 +28,7 @@ results/slides_kit.zip
 results/slides_kit_en.zip
 results/slides_kit/
 results/slides_kit_en/
+
+# Rapport (brouillon et copies de figures) : reste en local, jamais sur git
+rapport/
+rapport.zip

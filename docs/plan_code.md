@@ -71,7 +71,7 @@ posebench/
 │   └── 06_failures.py     → galerie des paires ratées
 ├── tests/                 tests automatiques (pytest)
 ├── data/                  (non versionné) raw/ + processed/ + pairs/
-└── results/               (non versionné sauf tables et figures finales)
+└── results/               (non versionné sauf README.md, poses.csv et tables/)
 ```
 
 La séparation 02 / 03 est volontaire : l'étape GPU (matching) tourne une seule fois, l'étape CPU (pose + métriques) peut être relancée autant de fois qu'on veut.

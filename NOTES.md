@@ -172,6 +172,14 @@
   (`auc_curves_c3vd.png` et panneau C3VD de `auc_curves.png`, dans `results/figures/en/` et le kit EN) ;
   réglage `figures.gt_noise_curve: {fr: true, en: false}`. Figures FR inchangées (octet près). `oral_en.md`
   (slide 7) : le bruit (~2°) est cité à l'oral, plus montré sur la figure. Kit EN refait et redézippé.
+- 2 déc 2026 (étape 8, en partie) : brouillon du rapport, sections 1 à 6, dans `rapport/rapport_methodes.md`
+  (+ copies de figures dans `rapport/figures/`), avec des passages `[À VÉRIFIER]` / `[À DÉCIDER]`.
+  Finalité précisée par l'utilisateur (surface dense du côlon puis simulation de déformations), ajoutée à
+  `docs/plan_projet.md` section 2. Session non notée ni commitée sur le moment (rattrapé le 5 déc).
+- 5 déc 2026 : `.gitignore` remanié. **`rapport/` reste en local, jamais sur git.** Dans `results/`, git ne
+  suit plus que `README.md`, `poses.csv` et `tables/` ; **toutes les figures sont ignorées** (refaites sans
+  GPU avec 05, 06 et `scripts/checks/`). Fichiers retirés du suivi seulement (toujours sur le disque) ;
+  l'historique git n'est pas réécrit (les anciens commits contiennent encore les figures, `.git` = 17 Mo).
 
 ## Reste
 - ~~Recalcul C3VD sans la dérive~~ **fait le 19 nov** (`scripts/checks/c3vd_drift_check.py`,
